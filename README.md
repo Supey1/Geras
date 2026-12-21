@@ -41,6 +41,18 @@ It protects at three levels. The stronger the evidence, the stronger the respons
 - **On the page itself** (a card in the corner, only for strong signs): a page that looks like a company's sign-in page but isn't on that company's website, a password or card box that sends what you type to another website or to a known dangerous one, a sign-in page on a free hosting website, a password box on a page without a secure connection, a fake virus or prize pop-up (including content that appears after the page loads), or a scam ad on the page
 - **Known dangerous websites** are blocked by Chrome itself, so typed addresses, redirects, and pop-ups are stopped too. Only a list from a trusted source blocks outright.
 
+**Before you pay (the transaction check):**
+
+Every time you are about to pay on a website (you click "Place order", "Pay now", "Buy now", "Complete purchase" or a similar button, submit a form with a card box, or first click into a card box on a page), Granblock shows the same warning card with a **threat level**:
+
+| Threat level | When | What you see | Stops the payment? |
+|---|---|---|---|
+| 🟢 **LOW** | A well-known store's own website (walmart.com, amazon.com, target.com, bestbuy.com, a paypal.com checkout... the list is in `extension/data/stores.js`) with no warning signs | A small, calm card in the corner: "This looks like a known store", and "check that the address bar says walmart.com; paying with a credit card gives you the most protection". It closes itself after a few seconds. | **Never** |
+| 🟡 **MEDIUM** | A store we don't know, or one soft sign (an unusual ending like `.shop`, prices far too good, or a countdown) | "Check this store before you pay", with the reasons and what to do: check the address, look up reviews, pay with a credit card, not a gift card or bank transfer | No |
+| 🛑 **HIGH** | A clear scam sign: a look-alike store name (`wa1mart-deals.shop`), a known dangerous website, the page asking for **gift cards, a wire transfer, crypto, or Zelle**, card details sent to a **different website** (not a known card processor like Stripe or PayPal), a payment page **without a secure connection** (plain `http`), a free website or number address, or **two** soft signs together | "Stop. This may be a fake store." covers the page, with the reasons and "Don't pay here. If you think the store is real, call it using the number on its real website or your card statement. Never pay with gift cards, wire transfers, crypto, or Zelle." Big **Go back to safety** button; small "I understand the risk. Continue anyway" | **Yes**, until you choose |
+
+It uses the same card, reasons list, Read to me button, and text size as every other warning, and it can be turned off in Settings ("Check before I pay on a website", on by default). It only notices **that** a card box exists, the same way the page check does. It never reads, saves, or sends a card number, security code, bank detail, or anything else you type, and it adds no network calls and no new permissions.
+
 **Everywhere:**
 - **🔊 Read to me** on every warning, at the speed you choose, or reading each warning out loud on its own
 - **The toolbar button** answers three questions in plain words: Is protection on? Is this page being checked (and if not, why)? What can I do when I need help? It turns protection, or one website, on or off; the button says OFF when protection is off.
@@ -74,6 +86,11 @@ The "Ask someone I trust" feature is **not built yet** on purpose: sharing a sus
 With the extension loaded, run `python3 -m http.server 8000` inside `tests/pages`, then open `http://localhost:8000/`:
 - `fake-login.html` (warns), `prize-ad.html` and `ads.html` (the scam ads warn when clicked; the ordinary ones don't, and nothing is hidden), `legit-shop.html` and `fake-legitimate.html` (no warnings)
 - `dangerous-link.html` and `click-guard.html`: the suspicious links don't open and show a warning; `known-phish.example` is on the built-in blocklist and has no continue button; ordinary links open normally
+- **The transaction check** (also our demo pages). Open them on these addresses: Chrome sends any `*.localhost` address to your own computer, so no setup is needed. Click the big pay button on each one:
+  - `http://granmart.localhost:8000/checkout-known-store.html`: "Granmart", a made-up stand-in for a big store: **LOW**, and the order goes through
+  - `http://cozy-quilts.localhost:8000/checkout-unknown-shop.html`: a small shop we don't know: **MEDIUM**, with reasons
+  - `http://wa1mart-deals.localhost:8000/checkout-scam.html`: a fake store asking for gift cards: **HIGH**, and the purchase is paused until you choose
+  - All three are fictional and never send anything anywhere. Use the test card number 4111 1111 1111 1111.
 - Every page is described in [`docs/testing.md`](docs/testing.md).
 
 ## How it works
@@ -83,6 +100,7 @@ With the extension loaded, run `python3 -m http.server 8000` inside `tests/pages
 content/gmail-adapter.js  the open email   ──►  checkEmail()      ──► Gmail panel
 content/page-scanner.js   the page + ads   ──►  checkWebpage()    ──► corner card (strong signs only)
 content/click-guard.js    a link clicked   ──►  checkLinkClick()  ──► the extension's warning page
+content/payment-guard.js  about to pay     ──►  checkPayment()    ──► threat-level card (HIGH holds the click)
                                                  (rules.js: analyze() + core/ + data/)
 
 service-worker.js + background/  ►  Chrome blocks known dangerous websites before they load,
@@ -116,6 +134,7 @@ Every warning comes from a rule a person can read and understand, so the extensi
 | **Screens (Person B)** | |
 | `extension/content/page-scanner.js`, `ad-signals.js` | Collect evidence from webpages (text, links, form metadata, ads), including content added later. Never read typed values |
 | `extension/content/click-guard.js` | Stops a risky link click before the browser navigates |
+| `extension/content/payment-guard.js` | The transaction check: notices the moment someone is about to pay and shows the threat-level card (rules in `extension/core/payment-rules.js`, known stores in `extension/data/stores.js`) |
 | `extension/content/gmail-adapter.js`, `gmail.js` | Read the open Gmail email (all Gmail selectors live in the adapter) and show the panel |
 | `extension/page.js` | Connects the scanner, the checks, and the warning card on ordinary webpages |
 | `extension/ui/warning.html`, `warning.js` | The extension's own warning page: a website can't remove or fake it |
@@ -148,6 +167,7 @@ The scam checks:
 - `screens.test.js` checks what each screen gets from the checks (pages with ads, clicks, emails, and when a person is stopped).
 - `service-worker.test.js` checks threat lookups, the blocking rules Chrome gets (normal addresses are never blocked), the warning page messages, and the on/off switch.
 - `contract.test.js` checks the shared fixtures against the contract.
+- `payment.test.js` checks the transaction check: every threat level, every scam sign alone and soft signs together, the three demo checkouts, and that a typed value can never reach a result. Its browser twin, `tests/browser/payment.test.js`, clicks through the three checkouts in real Chromium and checks that a test card number typed into every box never reaches the extension's storage, messages, or any request.
 
 The screens: `explain.test.js` (the warning's words), `settings.test.js` (settings and the popup), `scanner-merge.test.js`, `usability-score.test.js`, and the real-browser tests in `tests/browser/`: blocking (known dangerous websites, a fresh install without website access, a browser restart), the scanner, the click guard, ads, Gmail, settings, every practice page (`systematic`), the click-protection matrix, and performance. The browser tests load the real extension into Chromium; most of them use a copy that already has website access, because Chrome's own "Allow" prompt can't be clicked by a test.
 
@@ -178,6 +198,7 @@ Be honest about what these mean: we wrote these examples ourselves, alongside th
 - **Some honest messages are noted:** a real receipt that gives a phone number to cancel ("Be careful", never "Stop") and a CD or annuity ad that says "guaranteed returns". A real employer who asks you to *email* your bank or Social Security number gets "Stop and check" on purpose: an email can't show whether there was an interview, and sending those numbers by email is unsafe even for a real job. Safety advice is recognized when it says "not", "never", "no", or "if someone…" right before the scam words, or mentions scams twice; advice worded any other way can still be flagged.
 - **Shortened and tracking links aren't followed.** We never open a link to see where it goes (that could warn the scammer). A shortened link stays a weak warning sign.
 - **Hand-picked lists:** email services and ad networks, companies and their official websites, and website endings (`core/url-normalizer.js` knows common two-part endings and free hosting sites, not the full Public Suffix List). Check each company entry against the company's own website.
+- **The transaction check** knows a hand-picked list of big stores (`extension/data/stores.js`); every other store gets at least MEDIUM, even a good one. It notices a payment from the pay button's words, a card box, or a form with a card box, so a payment a website takes with its own script, or a final button with other words ("Continue"), may get no card. Card boxes inside another website's frame (most card processors) can't be seen, but the page's own pay button still can. It can't tell how **new** a website is: that needs an online lookup, and the transaction check sends nothing anywhere. "Too good" prices are recognized from words like "90% off" or "liquidation sale", not by knowing what things cost. Known stores' own websites are trusted like the companies' own websites: only the known-dangerous list and an unsecured page count there.
 - Rules can't catch every scam, especially new tricks, and scammers can avoid our exact wording.
 - Chrome only. It can't see text messages, phone calls, or other apps on the computer.
 
@@ -198,7 +219,7 @@ Be honest about what these mean: we wrote these examples ourselves, alongside th
 
 ## Privacy
 
-**What it reads:** in Gmail, the email you have open (sender, subject, text, links). On other websites, the page's address, title, visible words, links, ads, whether it has a password or card box and where that box sends what you type, and the link you click plus the ad around it. Never anything you type.
+**What it reads:** in Gmail, the email you have open (sender, subject, text, links). On other websites, the page's address, title, visible words, links, ads, whether it has a password or card box and where that box sends what you type, and the link you click plus the ad around it. When you are about to pay, the same page information plus the words on the button you clicked ("Place order"). Never anything you type: not your card number, security code, expiry date, bank details, or name. The transaction check runs entirely on your computer, saves nothing, sends nothing, and needs no new permission. If you press "This is a false alarm" on one of its cards, only the website's name, the verdict, and the reasons shown are saved, on this computer, as for every other warning.
 
 **What it sends:** nothing about what you read or visit, by default. Every check happens inside your own browser, and the extension has no server. There are two optional online lists, both **off until you turn them on** in Settings, and you can use either or both:
 - **Free list (Phishing.Database):** Granblock downloads a public list of phishing website names (about 10 MB, once a day, from GitHub) and checks it **on your computer**. The websites you visit are never sent. GitHub only sees that your computer downloaded the list.
