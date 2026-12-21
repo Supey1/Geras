@@ -26,6 +26,7 @@
 //                           -> result + threatLevel ('low' | 'medium' | 'high' | 'unknown'), store, service, host
 //   checkMoneyMove(move)    someone is about to send money, buy crypto, or buy gift cards
 //                           -> null, or result + kind, service, host
+//   checkCosts(evidence)    -> { subscription, loan }: what a page's subscription or loan really costs (content/cost-guard.js)
 //   stopsPerson(result)     should the screen stop the person (block, GO_BACK, DO_NOT_ENTER_INFO)?
 //                           "warn" + VERIFY_INDEPENDENTLY never interrupts.
 //
@@ -212,6 +213,19 @@ function checkEmail(evidence, options) {
   return { ...result, links };
 }
 
+// What will this really cost? Facts from the page's own words (core/cost-rules.js), never a verdict:
+// subscriptions and loans aren't scams. evidence = the page scanner's evidence.
+// -> { subscription: {...} | null, loan: {...} | null }. Never throws.
+function checkCosts(evidence) {
+  try {
+    const page = GranblockCore.analyzer.cleanInput(evidence);
+    const text = `${page.pageTitle}\n${page.visibleText}`;
+    return { subscription: GranblockCore.costRules.findSubscription(text), loan: GranblockCore.costRules.findLoan(text) };
+  } catch (e) {
+    return { subscription: null, loan: null };
+  }
+}
+
 // Before you send money: is the person about to send money that's very hard to get back
 // (to a person, as crypto, or on gift cards)? (content/payment-guard.js, core/money-rules.js)
 //   move = { pageUrl, pageTitle, mainHeadings, buttonText, toldToSend }
@@ -257,5 +271,5 @@ function checkPayment(evidence, options) {
 
 // Lets the tests load this file with Node. Chrome ignores this.
 if (typeof module !== 'undefined') {
-  module.exports = { analyze, whenToLookUp, checkWebpage, checkLinkClick, checkEmail, checkPayment, checkMoneyMove, stopsPerson, analyzeEmail, analyzeLink, analyzePage };
+  module.exports = { analyze, whenToLookUp, checkWebpage, checkLinkClick, checkEmail, checkPayment, checkMoneyMove, checkCosts, stopsPerson, analyzeEmail, analyzeLink, analyzePage };
 }

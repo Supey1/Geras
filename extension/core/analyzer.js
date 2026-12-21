@@ -24,7 +24,7 @@
   const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
   if (typeof require !== 'undefined') {
     for (const [name, file] of [['urlNormalizer', './url-normalizer.js'], ['domainRules', './domain-rules.js'], ['urlRules', './url-rules.js'],
-      ['textRules', './text-rules.js'], ['riskPolicy', './risk-policy.js'], ['explanations', './explanations.js'], ['paymentRules', './payment-rules.js']]) {
+      ['textRules', './text-rules.js'], ['riskPolicy', './risk-policy.js'], ['explanations', './explanations.js'], ['paymentRules', './payment-rules.js'], ['costRules', './cost-rules.js']]) {
       if (!core[name]) require(file);
     }
   }

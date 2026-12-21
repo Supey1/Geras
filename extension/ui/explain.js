@@ -89,6 +89,53 @@ const Explain = (() => {
     };
   }
 
+  // What a subscription or a loan really costs (content/cost-guard.js, core/cost-rules.js).
+  // Facts, not a warning: it never says "scam" or "danger", and never tells anyone not to buy.
+  const usd = n => `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  const day = time => new Date(time).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const howLong = days => (days % 30 === 0 && days >= 60 ? `${days / 30} months` : days % 365 === 0 ? `${days / 365 === 1 ? '1 year' : `${days / 365} years`}` : days === 1 ? '1 day' : `${days} days`);
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const card = (label, headline, reasons, advice, severity) => ({
+    verdict: 'cost', icon: '💵', label, headline, whyHeading: 'What this means',
+    top: reasons.filter(Boolean).map(explanation => ({ code: '', title: '', explanation })), more: [], advice, note: '', canContinue: true, severity,
+  });
+
+  function describeSubscription(s, now) {
+    const price = s.price !== null ? `${usd(s.price)} every ${s.period}` : null;
+    const start = s.introPrice === 0 ? 'Free' : s.introPrice !== null ? usd(s.introPrice) : '';
+    const headline = !s.trial ? `This charges you ${price}`
+      : `${start}${s.trialDays ? ` for ${howLong(s.trialDays)}` : ' at first'}, then ${price || 'it charges you'}`;
+    return card('BEFORE YOU SIGN UP', headline, [
+      s.perYear !== null && s.period !== 'year' ? `That is about ${usd(Math.round(s.perYear))} a year.` : null,
+      s.price === null ? 'This page doesn\'t make the later price clear. Find it before you type your card number.' : null,
+      'It keeps charging your card until you cancel it yourself.',
+      s.trial && s.trialDays ? `If you don't want to keep it, cancel before ${day(now + s.trialDays * DAY_MS)}.` : null,
+    ], '', 'medium');
+  }
+
+  function describeLoan(l) {
+    const about = l.aprStated ? '' : 'about ';
+    const high = l.apr !== null && l.apr >= 36;
+    const schedule = l.payments ? `${l.payments} payments of ${usd(l.payment)}` : '';
+    const headline = l.borrow !== null && l.repay !== null ? `Borrow ${usd(l.borrow)}, pay back ${usd(l.repay)}`
+      : schedule ? `${schedule}: ${usd(l.repay)} in all` : `This costs ${about}${l.apr.toLocaleString('en-US')}% a year`;
+    const rate = l.apr === null || (l.apr === 0 && !l.extra) ? null
+      : `${l.borrow === null && !schedule ? '' : `That is ${about}${l.apr.toLocaleString('en-US')}% a year. `}Credit cards are usually between 12% and 30%.`;
+    return card('WHAT THIS REALLY COSTS', headline, [
+      l.extra ? `Borrowing the money costs you ${usd(l.extra)}${schedule ? ` (${schedule})` : l.days ? ` for ${howLong(l.days)}` : ''}.` : null,
+      rate,
+      l.apr === 0 ? 'There is no extra cost if every payment is on time. Ask what a late payment costs.' : null,
+    ], high ? 'Before you borrow, ask a credit union. Many offer small loans at 28% a year or less.'
+      : l.extra ? 'We worked this out from the words on this page. Ask for the total in writing before you sign.' : '', high || l.extra ? 'medium' : 'low'); // green only when it costs nothing extra
+  }
+
+  const describeCost = (kind, cost, now) => (kind === 'loan' ? describeLoan(cost) : describeSubscription(cost, now));
+  // After "Remind me". answer = { remindOn } from the service worker, or null if it couldn't be saved.
+  const describeSaved = answer => (answer
+    ? card('SAVED ON THIS COMPUTER', answer.remindOn ? `We'll remind you on ${day(answer.remindOn)}` : 'Added to your subscriptions', [answer.remindOn ? 'You\'ll see it on that day, or the next time you use Chrome before the charge.' : 'You can see them all, and what they cost a year, from the Granblock button.'], '', 'low')
+    : card('NOT SAVED', 'We couldn\'t save this reminder', ['Write the date on your calendar instead.'], '', 'medium'));
+  const describeReminder = () => card('REMINDER', 'A subscription is about to charge you', ['Look now, while you can still cancel it.'], '', 'medium');
+
   function describePayment(r, maxTop, payment) {
     const level = PAYMENT_LEVELS[payment.level] ? payment.level : (r.verdict === 'no_warning_signs' ? 'medium' : 'high');
     const v = PAYMENT_LEVELS[level];
@@ -148,7 +195,7 @@ const Explain = (() => {
     return [model.headline + '.', ...model.top.map(r => r.explanation), model.advice].filter(Boolean).join(' ');
   }
 
-  return { describe, normalize, spokenText, VERDICTS, ACTIONS, PAYMENT_LEVELS };
+  return { describe, describeCost, describeSaved, describeReminder, normalize, spokenText, VERDICTS, ACTIONS, PAYMENT_LEVELS };
 })();
 
 // Lets tests load this file with Node. Chrome ignores this.

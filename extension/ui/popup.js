@@ -94,6 +94,7 @@
     say(reply && reply.ok ? 'Checked again.' : 'Could not check again. Try reloading the page.');
   });
 
+  $('my-subscriptions').addEventListener('click', () => { chrome.tabs.create({ url: chrome.runtime.getURL('ui/subscriptions.html') }); });
   $('money-help').addEventListener('click', () => { chrome.tabs.create({ url: chrome.runtime.getURL('ui/money-help.html') }); });
 
   $('open-options').addEventListener('click', () => { chrome.runtime.openOptionsPage(); });

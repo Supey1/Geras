@@ -9,6 +9,7 @@ const EmailAntiScamPanel = (() => {
   let chip = null;
   let previousFocus = null;
   let lastOptions = null;
+  let kind = null; // what the open card is: 'warning' (a scam check), 'cost', or 'calm' (an ordinary payment)
 
   function removeChip() {
     if (chip) chip.remove();
@@ -19,6 +20,7 @@ const EmailAntiScamPanel = (() => {
     GranblockSpeech.stop();
     if (host) host.remove();
     host = null;
+    kind = null;
     if (previousFocus && previousFocus.isConnected) previousFocus.focus();
     previousFocus = null;
     if (settings.removeChip) { removeChip(); lastOptions = null; }
@@ -108,18 +110,22 @@ const EmailAntiScamPanel = (() => {
   //   onBack, onContinue (shown only for "warn"), onReport (optional),
   //   where: 'email' in the Gmail panel (email advice instead of "close this page"),
   //   payment: { level, store, host } from checkPayment(): the transaction check's threat-level wording,
+  //   model: ready-made words (Explain.describeCost...) instead of result, with kind: 'cost',
   //   money: { kind } from checkMoneyMove(): the question before sending money, or the stop card after "yes",
   //   continueLabel, links: see WarningView.render; onEscape: what Escape does on a covering card (default: onBack),
+  //   onReplaced: another card took this one's place before the person answered it,
   //   autoCloseMs: close a corner card on its own after this long (the calm LOW card)
   // }
   let autoClose = null;
   function showWarning(options) {
+    const replaced = host && lastOptions && lastOptions.onReplaced; // the open card goes away unanswered
+    if (replaced) setTimeout(replaced, 0);
     close();
     removeChip();
     clearTimeout(autoClose);
     lastOptions = options;
     previousFocus = document.activeElement;
-    const model = options.money ? Explain.describe(options.result, 3, 'money', options.money) : options.payment
+    const model = options.model ? options.model : options.money ? Explain.describe(options.result, 3, 'money', options.money) : options.payment
       ? Explain.describe(options.result, 3, 'payment', options.payment)
       : Explain.describe(options.result, 3, options.where);
     const done = fn => () => { close(); if (options.leaveChip) showChip(model); if (fn) fn(); };
@@ -134,6 +140,7 @@ const EmailAntiScamPanel = (() => {
       primaryLabel: options.primaryLabel,
       continueLabel: options.continueLabel,
       links: options.links,
+      onClose: done(),
       corner: !options.modal,
       onBack: done(options.onBack),
       onContinue: options.onContinue ? done(options.onContinue) : null,
@@ -157,6 +164,7 @@ const EmailAntiScamPanel = (() => {
     }
     shadow.addEventListener('keydown', e => { if (e.key === 'Escape') done(options.modal ? options.onEscape || options.onBack : null)(); });
     document.documentElement.append(host);
+    kind = options.kind || (options.payment && !options.modal ? 'calm' : 'warning');
     // A corner card does not take focus from the page; a covering card must.
     // ...without scrolling a tall card down to the button: the person must see the headline first.
     if (options.modal) { primary.focus({ preventScroll: true }); card.scrollTop = 0; }
@@ -172,5 +180,5 @@ const EmailAntiScamPanel = (() => {
     }
   }
 
-  return { showWarning, close };
+  return { showWarning, close, showing: () => (host ? kind : null) };
 })();

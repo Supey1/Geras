@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- Practice page for the real cost of a subscription (core/cost-rules.js, content/cost-guard.js).
+     "Silver Puzzles" is made up, and honest: the terms are on the page, in small print. Expected:
+     "Start my free trial" is held once, with what it will cost and a "Remind me" button.
+     ?card=1 adds a card box: then the card is in the corner straight away and nothing is held.
+     ?total=1 adds "Total due today: $0.00": then "Place order" is held once too, and without it never.
+     Nothing is ever charged or sent. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><title>Silver Puzzles - Try it free</title>
+  <style>body { font-family: Arial, sans-serif; max-width: 640px; margin: 30px auto; font-size: 18px; } button { font-size: 20px; padding: 14px 24px; background: #2563eb; color: #fff; border: 0; border-radius: 8px; } small { color: #777; font-size: 12px; } input { font-size: 18px; padding: 8px; }</style>
+</head>
+<body>
+  <h1>Crosswords every day. Try it FREE!</h1>
+  <p>Join thousands of puzzle fans.</p>
+  <p id="box" hidden><label>Card number <input id="cc" name="cardnumber" autocomplete="cc-number"></label></p>
+  <button id="start" type="button">Start my free trial</button>
+  <button id="order" type="button">Place order</button>
+  <button id="other" type="button">See sample puzzles</button>
+  <p><small>After your 7-day free trial, your subscription renews automatically at $39.99/month until you cancel.</small></p>
+  <p id="done" role="status" hidden>Trial started (practice page). Nothing was charged.</p>
+  <p id="total" hidden>Total due today: $0.00</p>
+  <script>
+    if (new URLSearchParams(location.search).has('total')) document.getElementById('total').hidden = false;
+    document.getElementById('order').addEventListener('click', () => { document.getElementById('done').hidden = false; });
+    if (new URLSearchParams(location.search).has('card')) document.getElementById('box').hidden = false; else document.getElementById('box').remove();
+    document.getElementById('start').addEventListener('click', () => { document.getElementById('done').hidden = false; });
+  </script>
+</body>
+</html>

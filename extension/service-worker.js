@@ -21,6 +21,7 @@
 importScripts(
   // The person's choices (extension/settings.js)
   'settings.js',
+  'subscriptions.js',
   // The scam checks (to check a link again before "continue")
   'data/threat-list.js',
   'data/addresses.js',

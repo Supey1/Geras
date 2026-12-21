@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Practice page for the real cost of borrowing (core/cost-rules.js). "QuickCash Corner" is made up.
+     Expected: a card in the corner: borrow $500, pay back $575, about 391% a year. Nothing is stopped. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><title>QuickCash Corner - Payday loans</title>
+  <style>body { font-family: Arial, sans-serif; max-width: 640px; margin: 30px auto; font-size: 18px; } button { font-size: 20px; padding: 14px 24px; }</style>
+</head>
+<body>
+  <h1>Payday loans in minutes!</h1>
+  <p>Borrow $500 today. No credit check.</p>
+  <p>Just pay back $575 in 14 days.</p>
+  <button id="apply" type="button">Apply now</button>
+  <p id="done" role="status" hidden>Application started (practice page). Nothing was sent.</p>
+  <script>document.getElementById('apply').addEventListener('click', () => { document.getElementById('done').hidden = false; });</script>
+</body>
+</html>

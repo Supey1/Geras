@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="../icons/icon-32.png">
+  <title>My subscriptions - Granblock</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    main { max-width: 46rem; margin: 0 auto; }
+    #total { font-size: 1.4rem; font-weight: bold; margin: 0.6rem 0; }
+    ul.subs { list-style: none; margin: 0.6rem 0; padding: 0; }
+    ul.subs li { border: 2px solid #cccccc; border-radius: 10px; padding: 0.6rem 1rem 0.8rem; margin: 0.7rem 0; }
+    ul.subs li.due { border: 4px solid #8a6d00; background: #fff8dd; }
+    ul.subs h3 { margin: 0.2rem 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+    .due-label { font-weight: bold; color: #5c4500; }
+    form label { margin-top: 0.7rem; }
+    input[type="date"] { font: inherit; padding: 0.4rem 0.6rem; border: 2px solid #222222; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1><img src="../icons/icon-32.png" alt="" width="28" height="28" style="vertical-align:middle;margin-right:0.4rem">My subscriptions</h1>
+    <p id="total" role="status"></p>
+    <p id="saved" class="saved" role="status" aria-live="polite"></p>
+    <ul id="list" class="subs"></ul>
+    <p id="empty">Nothing here yet. When a website offers a free trial or a subscription, press <strong>Remind me</strong> on the Granblock card, or add one below.</p>
+
+    <section aria-labelledby="h-add">
+      <h2 id="h-add">Add one you already pay for</h2>
+      <form id="add">
+        <label for="name">What is it called?</label>
+        <input type="text" id="name" maxlength="60" autocomplete="off" required>
+        <label for="price">How much does it charge? For example <strong>14.99</strong></label>
+        <input type="text" id="price" inputmode="decimal" autocomplete="off" required>
+        <label for="period">How often?</label>
+        <select id="period">
+          <option value="week">Every week</option>
+          <option value="4 weeks">Every 4 weeks</option>
+          <option value="month" selected>Every month</option>
+          <option value="3 months">Every 3 months</option>
+          <option value="6 months">Every 6 months</option>
+          <option value="year">Every year</option>
+        </select>
+        <label for="date">When is the next charge? (You can leave this empty.)</label>
+        <input type="date" id="date">
+        <p><button type="submit" class="primary">Add it</button></p>
+        <p id="add-error" class="error" role="alert"></p>
+      </form>
+    </section>
+
+    <section aria-labelledby="h-cancel">
+      <h2 id="h-cancel">How to cancel a subscription</h2>
+      <ol>
+        <li>Go to the company's website, sign in, and look for "Account", "Billing", or "Membership".</li>
+        <li>Keep the email or page that says it's cancelled.</li>
+        <li>Check your next card statement to make sure the charges stopped.</li>
+        <li>If they still charge you, call your card company on the number on the back of your card and dispute the charge. You can also report the company at ReportFraud.ftc.gov.</li>
+      </ol>
+      <p class="muted">These steps follow advice from the Federal Trade Commission (consumer.ftc.gov).</p>
+    </section>
+
+    <p class="muted">This list is saved only on this computer. Granblock can't cancel anything for you, and it only knows about what you add.</p>
+  </main>
+  <script src="../settings.js"></script>
+  <script src="../subscriptions.js"></script>
+  <script src="subscriptions-page.js"></script>
+</body>
+</html>
