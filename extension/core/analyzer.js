@@ -24,7 +24,7 @@
   const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
   if (typeof require !== 'undefined') {
     for (const [name, file] of [['urlNormalizer', './url-normalizer.js'], ['domainRules', './domain-rules.js'], ['urlRules', './url-rules.js'],
-      ['textRules', './text-rules.js'], ['riskPolicy', './risk-policy.js'], ['explanations', './explanations.js']]) {
+      ['textRules', './text-rules.js'], ['riskPolicy', './risk-policy.js'], ['explanations', './explanations.js'], ['paymentRules', './payment-rules.js']]) {
       if (!core[name]) require(file);
     }
   }
@@ -171,6 +171,15 @@
     return { findings: [...other, ...text], host, asksForSecrets: secretForms.length > 0 };
   }
 
+  // The transaction check: someone is about to pay on this page (core/payment-rules.js).
+  // A card box (context.trigger 'payment_field') rather than a button means "don't enter your card here".
+  function evaluatePayment(input) {
+    const page = parseUrl(input.pageUrl || '');
+    if (!page.ok || !page.isWeb) return { findings: [], host: '', incomplete: true };
+    const { findings, store } = core.paymentRules.checkPayment(page, input);
+    return { findings, host: page.host, store, asksForSecrets: (input.context || {}).trigger === 'payment_field' };
+  }
+
   // A remote lookup's answer, as a finding. Only a match adds anything:
   // "not on the list" never removes what we found here.
   //   lookup = { status: 'match' | 'no_match' | 'error', url, source: { name, trusted } }
@@ -181,7 +190,7 @@
     const source = lookup.source || { name: 'unknown', trusted: false };
     return [{
       code: 'KNOWN_THREAT',
-      subject: input.source === 'webpage' ? 'page' : 'link',
+      subject: input.source === 'webpage' || input.source === 'payment' ? 'page' : 'link',
       data: { host: parsed.ok ? parsed.host : lookup.url, trusted: !!source.trusted, source: source.name, remote: true },
       evidence: { kind: 'url', value: parsed.ok ? parsed.href : String(lookup.url) },
     }];
@@ -193,6 +202,7 @@
     if (input.source === 'email') evaluation = evaluateEmail(input);
     else if (input.source === 'link') evaluation = evaluateLink(input);
     else if (input.source === 'webpage') evaluation = evaluatePage(input);
+    else if (input.source === 'payment') evaluation = evaluatePayment(input);
     else throw new Error(`unknown source: ${input.source}`);
     const findings = [...evaluation.findings, ...lookupFindings(input, options.lookup)];
     return { ...evaluation, decision: decide(findings, input.source, { asksForSecrets: !!evaluation.asksForSecrets }) };
@@ -269,6 +279,9 @@
         inAd: ctx.inAd === true,
         mainHeadings: (Array.isArray(ctx.mainHeadings) ? ctx.mainHeadings.slice(0, LIMITS.headings) : []).map(h => cleanText(h, LIMITS.short)),
         surroundingResult: surrounding ? { verdict: String(surrounding.verdict || ''), recommendedAction: String(surrounding.recommendedAction || '') } : undefined,
+        // source 'payment': what showed the person was about to pay, and the button's own words
+        trigger: ['button', 'submit', 'payment_field'].includes(ctx.trigger) ? ctx.trigger : '',
+        buttonText: cleanText(ctx.buttonText, 100),
       },
     };
   }

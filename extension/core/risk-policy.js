@@ -96,7 +96,31 @@
     // Normal at a real brokerage: explains an investment pitch, never warns alone.
     DEPOSIT_TO_TRADE: { tier: 'weak', points: 0, group: 'request' },
     UNEXPECTED_CHARGE: { tier: 'moderate', points: 3, group: 'claim' },
+
+    // The transaction check (source 'payment', core/payment-rules.js). See decide() below.
+    RISKY_PAYMENT_METHOD: { tier: 'strong', points: 5, group: 'request' },
+    TOO_GOOD_PRICE: { tier: 'weak', points: 1, group: 'claim' },
+    UNKNOWN_STORE: { tier: 'weak', points: 1, group: 'context' },
   };
+
+  // When someone is about to PAY, these have no innocent version and stop the click on their own:
+  // a fake store's address, a hard-to-refund payment method, card details sent to another website,
+  // no secure connection, a free website or a number address, a page pretending to be a company.
+  const PAYMENT_STRONG = new Set([
+    'LOOKALIKE_DOMAIN', 'RISKY_PAYMENT_METHOD', 'CREDENTIALS_SENT_ELSEWHERE', 'INSECURE_FORM',
+    'SIGN_IN_ON_FREE_HOSTING', 'NUMBER_ADDRESS', 'FAKE_SIGN_IN_PAGE', 'IMPERSONATED_SITE', 'MISLEADING_URL',
+  ]);
+  // "We don't know this store": the reason for the MEDIUM level, never a scam sign.
+  const PAYMENT_NOTE = 'UNKNOWN_STORE';
+  // Everything else when paying (an odd website ending, a too-good price, a countdown) is a SOFT
+  // sign: honest small shops have one now and then. One alone is shown; two together stop the click.
+  const PAYMENT_SOFT_TO_STOP = 2;
+  function paymentTier(finding) {
+    const base = tierFor(finding);
+    if (base === 'confirmed' || base === 'strong' || PAYMENT_STRONG.has(finding.code)) return base === 'confirmed' ? 'confirmed' : 'strong';
+    return finding.code === PAYMENT_NOTE ? 'weak' : 'moderate';
+  }
+  const PAYMENT_POINTS = { confirmed: 10, strong: 5, moderate: 2, weak: 1 };
 
   const TEXT_GROUPS = new Set(['claim', 'request', 'pressure']);
 
@@ -197,10 +221,15 @@
   //   source          'webpage' | 'email' | 'link'
   //   asksForSecrets  the page has a password or payment box
   // Returns { verdict, recommendedAction, confirmed, stops, score, reasons: [{ code, points, tier, findings }] }
+  //   'payment'       the transaction check: strong signs (PAYMENT_STRONG) stop the click, and so do
+  //                   two soft signs together; asksForSecrets means it was a card box, not a button.
   function decide(findings, source, { asksForSecrets = false } = {}) {
+    const paying = source === 'payment';
+    const tierOf = paying ? paymentTier : tierFor;
+    const pointsOf = paying ? f => PAYMENT_POINTS[paymentTier(f)] : f => pointsFor(f, source);
     const all = findings.slice();
     const codes = new Set(all.map(f => f.code));
-    for (const combo of COMBOS) {
+    for (const combo of paying ? [] : COMBOS) {
       if (combo.groups.every(group => group.some(code => codes.has(code))) && !codes.has(combo.adds)) {
         all.push({ code: combo.adds, subject: 'text', data: {}, evidence: null });
       }
@@ -210,8 +239,8 @@
     const RANK = { weak: 0, moderate: 1, strong: 2, confirmed: 3 };
     const byCode = new Map();
     for (const f of all) {
-      const points = pointsFor(f, source);
-      const tier = tierFor(f);
+      const points = pointsOf(f);
+      const tier = tierOf(f);
       const entry = byCode.get(f.code);
       if (!entry) byCode.set(f.code, { code: f.code, points, tier, findings: [f] });
       else {
@@ -228,7 +257,9 @@
     const tiers = new Set(reasons.map(r => r.tier));
 
     const confirmed = tiers.has('confirmed');
-    const stops = confirmed || tiers.has('strong') || (score >= STOP_AT && tiers.has('moderate'));
+    const stops = confirmed || tiers.has('strong') || (paying
+      ? reasons.filter(r => r.tier === 'moderate').length >= PAYMENT_SOFT_TO_STOP
+      : score >= STOP_AT && tiers.has('moderate'));
 
     let verdict, recommendedAction;
     if (confirmed) {
@@ -236,7 +267,7 @@
       recommendedAction = 'GO_BACK';
     } else if (stops) {
       verdict = 'warn';
-      recommendedAction = source === 'webpage' && asksForSecrets ? 'DO_NOT_ENTER_INFO' : 'GO_BACK';
+      recommendedAction = (source === 'webpage' || paying) && asksForSecrets ? 'DO_NOT_ENTER_INFO' : 'GO_BACK';
     } else if (score >= SHOW_AT) {
       verdict = 'warn';
       recommendedAction = 'VERIFY_INDEPENDENTLY';
@@ -244,16 +275,18 @@
       verdict = 'no_warning_signs';
       recommendedAction = 'NONE';
     }
+    // Paying, with real scam signs: "we don't know this store, that doesn't mean it's fake" would only muddy them.
+    const shown = paying && stops ? reasons.filter(r => r.code !== PAYMENT_NOTE) : reasons;
     return {
       verdict,
       recommendedAction,
       confirmed,
       stops,
       score,
-      reasons: verdict === 'no_warning_signs' ? [] : reasons,
+      reasons: verdict === 'no_warning_signs' ? [] : shown,
     };
   }
 
-  core.riskPolicy = { RULES, COMBOS, STOP_AT, SHOW_AT, tierFor, pointsFor, isText, keepText, decide };
+  core.riskPolicy = { RULES, COMBOS, STOP_AT, SHOW_AT, PAYMENT_STRONG, PAYMENT_SOFT_TO_STOP, tierFor, paymentTier, pointsFor, isText, keepText, decide };
   if (typeof module !== 'undefined') module.exports = core.riskPolicy;
 })();

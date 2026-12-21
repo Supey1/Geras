@@ -368,11 +368,28 @@ const email = ({ name = 'Linda', address = 'linda@mail.example', subject = 'Hell
   context: { senderName: name, senderEmail: address, subject },
 });
 const passwordForm = action => ({ action, hasPassword: true, hasPaymentField: false });
+// The transaction check: someone clicked "Place order" on this page (more in tests/payment.test.js).
+const payment = ({ url, title = 'Checkout', text = 'Order summary. Card number.', forms = [{ action: url, hasPassword: false, hasPaymentField: true }] }) => ({
+  source: 'payment', pageUrl: url, pageTitle: title, visibleText: text, links: [], forms, context: { trigger: 'button', buttonText: 'Place order' },
+});
 
 const FAKE_BANK_LOGIN = page({ url: 'https://secure-update-center.example/', title: 'Wells Fargo Sign On', headings: ['Wells Fargo'], text: 'Username. Password.', forms: [passwordForm('https://secure-update-center.example/s')] });
 const BANK_SECURITY_ARTICLE = page({ url: 'https://news.example/bank-safety', title: 'How to keep your Wells Fargo account safe', headings: ['Bank security tips'], text: 'Never share your password. Scammers pretend to be your bank. Report phishing to your bank.' });
 
 const RULE_TESTS = [
+  { code: 'UNKNOWN_STORE',
+    triggers: [payment({ url: 'https://cozy-quilts.example/checkout' }), payment({ url: 'https://shop.example/www.walmart.com/checkout' })],
+    doesNot: [payment({ url: 'https://www.walmart.com/checkout' }), payment({ url: 'https://granmart.example/checkout' }),
+      page({ url: 'https://cozy-quilts.example/checkout', forms: [{ action: 'https://cozy-quilts.example/checkout', hasPassword: false, hasPaymentField: true }] })] },
+  { code: 'RISKY_PAYMENT_METHOD',
+    triggers: [payment({ url: 'https://cozy-quilts.example/c', text: 'We only accept gift cards today.' }), payment({ url: 'https://cozy-quilts.example/c', text: 'Please pay via Zelle.' }),
+      payment({ url: 'https://cozy-quilts.example/c', text: 'Buy gift cards at any store, then send us the codes.' })],
+    doesNot: [payment({ url: 'https://cozy-quilts.example/c', text: 'Gift card or discount code. Apply.' }), payment({ url: 'https://cozy-quilts.example/c', text: 'Add a gift card. Pay with a gift card balance.' }),
+      payment({ url: 'https://www.target.com/checkout', text: 'We only accept gift cards for this item.' }),
+      page({ url: 'https://news.example/story', text: 'Scammers say "we only accept gift cards". Never pay via Zelle to a stranger.' })] },
+  { code: 'TOO_GOOD_PRICE',
+    triggers: [payment({ url: 'https://cozy-quilts.example/c', text: '90% off everything!' }), payment({ url: 'https://cozy-quilts.example/c', text: 'Liquidation sale today.' })],
+    doesNot: [payment({ url: 'https://cozy-quilts.example/c', text: 'Up to 50% off. Save 20% today.' }), payment({ url: 'https://www.walmart.com/checkout', text: '90% off clearance.' })] },
   { code: 'KNOWN_THREAT',
     triggers: [link('https://login.known-phish.example/x'),
       link('https://hacked-blog.example/wp-content/uploads/secure/login.html'),

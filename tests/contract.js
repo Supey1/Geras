@@ -12,12 +12,14 @@ const INTERFACES = fs.readFileSync(path.join(__dirname, '..', 'docs', 'interface
 const codeTable = INTERFACES.split('### Reason codes')[1].split('\n---')[0];
 const REASON_CODES = new Set([...codeTable.matchAll(/^\| `([A-Z_]+)` \|/gm)].map(m => m[1]));
 
-const SOURCES = ['webpage', 'email', 'link'];
+const SOURCES = ['webpage', 'email', 'link', 'payment'];
 const CONTEXT_KEYS = {
   webpage: ['mainHeadings'],
   email: ['senderName', 'senderEmail', 'subject'],
   link: ['nearbyText', 'insideFrame', 'surroundingResult'],
+  payment: ['trigger', 'buttonText', 'mainHeadings'],
 };
+const PAYMENT_TRIGGERS = ['button', 'submit', 'payment_field'];
 const VERDICT_ACTIONS = {
   block: ['GO_BACK'],
   warn: ['GO_BACK', 'DO_NOT_ENTER_INFO', 'VERIFY_INDEPENDENTLY'],
@@ -79,6 +81,8 @@ function validateInput(input) {
     if ('mainHeadings' in ctx && (!Array.isArray(ctx.mainHeadings) || ctx.mainHeadings.length > 3)) {
       problems.push('context.mainHeadings must be a list of at most 3 headings');
     }
+    if (input.source === 'payment' && !PAYMENT_TRIGGERS.includes(ctx.trigger)) problems.push(`context.trigger must be one of ${PAYMENT_TRIGGERS.join(', ')}`);
+    if ('buttonText' in ctx && (typeof ctx.buttonText !== 'string' || ctx.buttonText.length > 100)) problems.push('context.buttonText must be a string of at most 100 characters');
     if ('surroundingResult' in ctx && checkKeys(ctx.surroundingResult, ['verdict', 'recommendedAction'], 'context.surroundingResult', problems)) {
       const { verdict, recommendedAction } = ctx.surroundingResult;
       if (!(VERDICT_ACTIONS[verdict] || []).includes(recommendedAction)) problems.push('context.surroundingResult has an invalid verdict and action pair');

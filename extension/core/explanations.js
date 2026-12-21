@@ -132,11 +132,27 @@
     },
     INSECURE_FORM: {
       title: 'Not sent securely',
-      explain: () => 'What you type on this page would be sent without protection, so others could read it.',
+      explain: d => d.variant === 'checkout'
+        ? 'This payment page is not secure (no padlock), so your card details could be read or changed on the way. Real stores always use a secure page for payments.'
+        : 'What you type on this page would be sent without protection, so others could read it.',
     },
     CREDENTIALS_SENT_ELSEWHERE: {
       title: 'Details sent elsewhere',
-      explain: d => `What you type on this page would be sent to a different website (${d.elsewhere}).`,
+      explain: d => d.variant === 'checkout'
+        ? `Your card details would be sent to a different website (${d.elsewhere}), not to the store you are on.`
+        : `What you type on this page would be sent to a different website (${d.elsewhere}).`,
+    },
+    UNKNOWN_STORE: {
+      title: 'A store we don\'t know',
+      explain: d => `${d.host} is not one of the big, well-known stores we know. That doesn't mean it's fake, but check it before you pay.`,
+    },
+    RISKY_PAYMENT_METHOD: {
+      title: 'Asks for gift cards, wire, or crypto',
+      explain: () => 'This page asks you to pay with gift cards, a wire transfer, crypto, or an app like Zelle. Real stores don\'t ask for these, and you can\'t get that money back once it\'s sent.',
+    },
+    TOO_GOOD_PRICE: {
+      title: 'Price too good to be true',
+      explain: () => 'The prices here look too good to be true. Fake stores use huge discounts to get your card details.',
     },
     PRIZE_CLAIM: {
       title: 'Prize offer',
@@ -208,9 +224,11 @@
     },
     PRESSURE_TACTICS: {
       title: 'Rushing you',
-      explain: d => d.variant === 'email'
-        ? 'It tries to rush you. Real companies give you time to think.'
-        : 'It tries to rush you.',
+      explain: d => {
+        if (d.variant === 'email') return 'It tries to rush you. Real companies give you time to think.';
+        if (d.variant === 'checkout') return 'It rushes you to pay with a countdown or "only minutes left". Fake stores do this so you don\'t stop to check.';
+        return 'It tries to rush you.';
+      },
     },
     INVESTMENT_PROMISE: {
       title: 'Promises big profits',

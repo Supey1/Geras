@@ -110,12 +110,13 @@
   //   character_swap            "paypa1.example", "rnicrosoft.example"
   //   other_alphabet            "pаypal.example" with a Cyrillic "а"
   //   misspelling               "paypall.example", "amazom.example"
-  function lookalikeOf(hostname) {
+  // brands: the list to compare with (the transaction check adds the known stores).
+  function lookalikeOf(hostname, brands = BRANDS) {
     if (!hostname || /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname) || hostname.startsWith('[')) return null;
     if (NOT_IMPERSONATION.some(d => isSameOrSubdomain(hostname, d))) return null;
-    const owner = officialBrandFor(hostname);
+    const owner = brands.find(b => isOfficialFor(hostname, b)) || null;
 
-    for (const brand of BRANDS) {
+    for (const brand of brands) {
       if (brand === owner) continue;
       for (const d of brand.domains) {
         const at = hostname.indexOf(d);
@@ -128,7 +129,7 @@
     }
 
     const tokens = hostTokens(hostname);
-    const findBrand = toks => BRANDS.find(b => b !== owner && b.keys.some(k => toks.some(t => tokenMatchesKey(t, k))));
+    const findBrand = toks => brands.find(b => b !== owner && b.keys.some(k => toks.some(t => tokenMatchesKey(t, k))));
     let brand = findBrand(tokens);
     if (brand) return { brand, technique: 'company_name' };
     brand = findBrand(tokens.map(normalizeLookalikes));
@@ -141,7 +142,7 @@
     }
 
     const candidates = [registrableDomain(hostname).split('.')[0], ...tokens];
-    brand = BRANDS.find(b => b !== owner && b.keys.some(k => candidates.some(t => misspells(t, k))));
+    brand = brands.find(b => b !== owner && b.keys.some(k => candidates.some(t => misspells(t, k))));
     if (brand) return { brand, technique: 'misspelling' };
     return null;
   }
@@ -149,8 +150,8 @@
   // ---------- checks ----------
 
   // A link's or page's address pretends to be a company.
-  function checkAddress(hostname, subject) {
-    const fake = lookalikeOf(hostname);
+  function checkAddress(hostname, subject, brands = BRANDS) {
+    const fake = lookalikeOf(hostname, brands);
     if (!fake) return [];
     return [{
       code: 'LOOKALIKE_DOMAIN',
