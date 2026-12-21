@@ -115,8 +115,10 @@ context: {
 ```js
 context: {
   trigger: "button",          // "button" | "submit" | "payment_field" (a card box: the advice becomes "don't enter your card here")
+                              // | "money_move" (about to SEND money, buy crypto, or buy gift cards: see "Before you send money")
   buttonText: "Place order",  // the button's OWN words (its label), up to 100 characters. "" for a card box. Never anything typed.
-  mainHeadings: []            // optional, as for "webpage"
+  mainHeadings: [],           // optional, as for "webpage"
+  toldToSend: true            // only with trigger "money_move", below
 }
 ```
 
@@ -258,13 +260,20 @@ Which actions go with which verdicts:
 | `INVESTMENT_PITCH` | moderate | all | Promised profits or a famous name AND putting money in (a deposit, crypto, a fee). |
 | `CRYPTO_GIVEAWAY` | strong | all | "Send crypto and get more back." |
 | `JOB_FEE` | strong | all | A job offer that asks you to pay first: equipment, training, a fee, or buying from "our approved vendor". Not when the employer pays. |
-| `OVERPAYMENT` | strong | all | Deposit a check and send back the difference (the fake-check scam). |
+| `OVERPAYMENT` | strong | all | Deposit a check and send back the difference (the fake-check scam), or "we refunded you too much, return the extra". |
 | `JOB_DETAILS_REQUEST` | moderate | all | A job offer that asks you to send your Social Security or bank account number by email or text, not on a secure form or in person. |
 | `RECOVERY_FEE` | strong | all | Offers to get back money you lost, for a fee. Not when it says there's no up-front fee. |
 | `SEXTORTION_THREAT` | strong | all | Threatens to send videos or photos to YOUR contacts, family, or friends unless you pay. |
 | `INSIDE_SCAM_EMAIL` | strong | link | The clicked link is inside an email whose result was `warn` with `GO_BACK` (`context.surroundingResult`). |
 | `UNKNOWN_STORE` | weak | payment | The person is about to pay on a website that isn't one of the known stores (`data/stores.js`). Not a scam sign: it's the reason for the MEDIUM threat level. |
 | `RISKY_PAYMENT_METHOD` | strong | payment | The checkout asks to be paid with gift cards, a wire transfer, crypto, or an app like Zelle ("we only accept gift cards", "pay via Bitcoin"). "Add a gift card" and "gift card or discount code" boxes don't count. |
+| `MONEY_LEAVES_NOW` | weak | payment | (`money_move`) The person is about to send money, buy or send crypto, or buy gift cards. Not a scam sign: it's the reason we ask. |
+| `TOLD_TO_SEND_MONEY` | strong | payment | (`money_move`) The person answered "yes, or not sure" to "is someone telling you to?". |
+| `MOVE_MONEY_TO_SAFETY` | strong | all | Tells you to move your money to keep it safe ("a new secure account", "a federal locker"). Not a bank advertising an interest rate, and not "never move your money to protect it". |
+| `COURIER_PICKUP` | strong | all | A courier or agent will come to collect cash or gold you withdrew or bought. |
+| `COACHED_TO_LIE` | strong | all | Tells you to give your bank or a store a made-up reason, or not to tell the bank. |
+| `CRYPTO_ATM` | strong | email | Tells you to put cash into a Bitcoin machine, or to scan a code they sent. |
+| `CHANGED_BANK_DETAILS` | moderate | all | "Our bank details have changed", about a payment. Real businesses do this too, so alone it's only noted: call them on a number you already had. |
 | `TOO_GOOD_PRICE` | weak | payment | Prices far too good to be true: 75%+ off, "everything must go", liquidation or closing-down sales. A soft sign. |
 
 When someone is about to **pay** (`source: "payment"`), these existing codes are found too, with their own words for a checkout: `KNOWN_THREAT`, `LOOKALIKE_DOMAIN` (compared with the known stores as well as the companies), `CREDENTIALS_SENT_ELSEWHERE` (not for a known payment processor such as Stripe or PayPal), `INSECURE_FORM` (the checkout page itself, or where its card form sends, is plain `http:`), `SIGN_IN_ON_FREE_HOSTING`, `NUMBER_ADDRESS`, `MISLEADING_URL`, `FAKE_SIGN_IN_PAGE`, `IMPERSONATED_SITE`, `RISKY_DOMAIN_ENDING` (also `.shop`, `.store`, `.sale`...), and `PRESSURE_TACTICS` (a checkout countdown such as "only 2 minutes left"; "only 3 left in stock" doesn't count). On a known store's own website only `KNOWN_THREAT` and `INSECURE_FORM` are checked: real stores have countdown deals and gift-card boxes too. The tiers are different when paying; see "The transaction check" below.
@@ -289,6 +298,17 @@ When someone is about to pay, the tiers are different (`decide()` in `risk-polic
 | Any strong sign (`LOOKALIKE_DOMAIN`, `RISKY_PAYMENT_METHOD`, `CREDENTIALS_SENT_ELSEWHERE`, `INSECURE_FORM`, `SIGN_IN_ON_FREE_HOSTING`, `NUMBER_ADDRESS`, `MISLEADING_URL`, `FAKE_SIGN_IN_PAGE`, `IMPERSONATED_SITE`, an untrusted `KNOWN_THREAT`), or **two** soft signs together | `warn` | `GO_BACK`, or `DO_NOT_ENTER_INFO` for a card box | `high`: the click is held until the person chooses to go back or continue. |
 | `KNOWN_THREAT` from a trusted source | `block` | `GO_BACK` | `high`, with no way through. (Chrome blocks such a page before it loads anyway.) |
 
+### Before you send money (`source: "payment"`, `trigger: "money_move"`)
+
+The other checks ask whether a *website* is fake. Here it usually isn't: scammers talk people into sending the money themselves, from their real bank. No rule can see a phone call, so the click is held and the person is asked one question.
+
+| Moment | Verdict | recommendedAction | The screen |
+|---|---|---|---|
+| About to send money, buy or send crypto, or buy gift cards | `warn` (`MONEY_LEAVES_NOW`) | `VERIFY_INDEPENDENTLY` | "Is someone telling you to?" **This is the one `VERIFY_INDEPENDENTLY` that holds a click:** the answer is only useful before the money goes. "No" continues, and isn't asked again on that page for 30 minutes. |
+| The person says yes, or isn't sure (`toldToSend: true`) | `warn` (`TOLD_TO_SEND_MONEY`) | `GO_BACK` | "Stop. Don't send this money.", what to do, and "I already sent money". They can still continue. |
+
+Never asked for paying a bill or moving money between your own accounts. A fake store's warning comes first if both apply. The answer stays in the page: never saved, never in a message.
+
 On websites and around links, one scary phrase on its own doesn't count at all: it needs other evidence, or a second part of the scam story. A few findings are a two-part story by themselves (`CRYPTO_GIVEAWAY`, `JOB_FEE`, `OVERPAYMENT`, `JOB_DETAILS_REQUEST`, `RECOVERY_FEE`, `SEXTORTION_THREAT`: "send crypto" AND "get more back", a job AND a fee) and count on their own. A page that talks ABOUT scams still needs other evidence.
 
 ---
@@ -310,7 +330,8 @@ The screens (Person B) use four small helpers in `rules.js` built on `analyze()`
 | `checkWebpage(evidence)` | `page.js` | the page's result, with its ads judged too (section 1, `context.ads`) |
 | `checkLinkClick({ text, url, pageUrl, inAd, adText, insideFrame, surroundingResult })` | `content/click-guard.js`, `ui/warning.js` | the result, plus `host`: where the link really goes |
 | `checkEmail(evidence)` | `content/gmail.js` | the result, plus `links: [{ text, host, flags }]` for the panel's list of links |
-| `checkPayment(evidence)` | `content/payment-guard.js` | the result for `source: "payment"`, plus `threatLevel` (`"low"` \| `"medium"` \| `"high"` \| `"unknown"`), `store` (the known store's name, or `""`), and `host` |
+| `checkPayment(evidence)` | `content/payment-guard.js` | the result for `source: "payment"`, plus `threatLevel` (`"low"` \| `"medium"` \| `"high"` \| `"unknown"`), `store` (the known store's or bank's name, or `""`), `service` (`true` if it's a real bank or money service, `data/money-services.js`), and `host` |
+| `checkMoneyMove({ pageUrl, pageTitle, mainHeadings, buttonText, toldToSend })` | `content/payment-guard.js` | `null` if this isn't sending money; otherwise the result, plus `kind` (`"transfer"` \| `"crypto"` \| `"gift_cards"`), `service`, and `host` |
 | `stopsPerson(result)` | all of them | `true` for `block`, or `warn` with `GO_BACK` / `DO_NOT_ENTER_INFO`: cancel the click, show the page card. `warn` + `VERIFY_INDEPENDENTLY` never interrupts. |
 
 The extra fields (`host`, `links`, `threatLevel`, `store`) are for the screens; the rest is exactly section 2.
@@ -361,6 +382,7 @@ Content scripts and extension pages talk to the service worker with `chrome.runt
 | `SHOW_WARNING` | a content script (needs a tab) | `{ ok }` |
 | `CONTINUE` | **only the warning page itself** | `{ ok }` |
 | `REPORT_FALSE_ALARM` | anyone | `{ ok }` |
+| `OPEN_MONEY_HELP` | a content script (needs a tab) | `{ ok }`: opens `ui/money-help.html`. Nothing in the message is used. |
 | `GET_SETTINGS` | anyone | `SETTINGS` |
 | `UPDATE_THREAT_RULES` | **only the extension's own pages** | `THREAT_RULES_UPDATED` |
 | `SET_SETTINGS` | **only the extension's own pages** | `SETTINGS` |

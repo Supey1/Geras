@@ -511,6 +511,81 @@ What the person reads:
 
 `lookalike-domains/chaseoutdoors-not-chase`, link. **Expected:** `no_warning_signs` + `NONE`. "chase" inside a longer word is not an imitation.
 
+## money-orders
+
+### 🛑 Scam: "Your savings are at risk": move them to a new secure account
+
+`money-orders/move-to-safe-account`, email. **Expected:** `warn` + `GO_BACK`. No bank or agency ever tells people to move money to protect it.
+
+What the person reads:
+
+- It tells you to move your money to keep it safe. Your bank and the government never ask this. Only scammers do. *(MOVE_MONEY_TO_SAFETY)*
+
+### 🛑 Scam: "Officer" tells the person to buy gold bars; a courier will collect them
+
+`money-orders/gold-bars-courier`, email. **Expected:** `warn` + `GO_BACK`. The gold-bar scam the FBI and FTC warn about.
+
+What the person reads:
+
+- It says someone will come to collect cash or gold from you. No bank, company, or government agency does this. *(COURIER_PICKUP)*
+
+### 🛑 Scam: Coached to lie: "tell the teller it's for home repairs"
+
+`money-orders/what-to-tell-the-teller`, email. **Expected:** `warn` + `GO_BACK`. Bank tellers ask because they stop scams. Scammers coach people past them.
+
+What the person reads:
+
+- It tells you to hide the real reason from your bank or the store. Anyone who asks you to lie about your own money is trying to steal it. *(COACHED_TO_LIE)*
+
+### 🛑 Scam: Take the cash to a Bitcoin ATM and scan a QR code
+
+`money-orders/bitcoin-atm-qr`, email. **Expected:** `warn` + `GO_BACK`. The money goes straight to the scammer's wallet.
+
+What the person reads:
+
+- It tells you to put cash into a Bitcoin machine. That money goes straight to a stranger and can't be taken back. *(CRYPTO_ATM)*
+- It mentions gift cards, wire transfers, or crypto. Scammers ask for these because the money can't be gotten back. *(PAYMENT_METHOD_REQUEST)*
+
+### 🛑 Scam: "We refunded you $4,000 instead of $400, please return the extra"
+
+`money-orders/refunded-too-much`, email. **Expected:** `warn` + `GO_BACK`. The extra money was never sent.
+
+What the person reads:
+
+- It says you were refunded or paid too much and asks for the extra back. No real refund works this way. Check your account yourself: the money usually never arrived. *(OVERPAYMENT)*
+
+### 🛑 Scam: Contractor's "new bank details" for an invoice (hacked email conversation)
+
+`money-orders/changed-bank-details`, email. **Expected:** `warn` + `VERIFY_INDEPENDENTLY`. Real businesses do change banks, so this is only noted: call them on a number you already had.
+
+What the person reads:
+
+- It says to send a payment to a new or changed bank account. Scammers break into real email conversations to do this. Before you pay, call the person on a number you already had. *(CHANGED_BANK_DETAILS)*
+
+### ✅ Legitimate: Bank email: "never move your money to protect it"
+
+`money-orders/bank-anti-scam-tips`, email. **Expected:** `no_warning_signs` + `NONE`. Says never to do it.
+
+### ✅ Legitimate: Bank offer: move your money to an account that earns 4.2% APY
+
+`money-orders/savings-account-offer`, email. **Expected:** `no_warning_signs` + `NONE`. An ordinary savings offer.
+
+### ✅ Legitimate: Shop: "we refunded you $24.99"
+
+`money-orders/real-refund`, email. **Expected:** `no_warning_signs` + `NONE`. A refund, with nothing asked back.
+
+### ✅ Legitimate: "Put your receipts in a safe place"
+
+`money-orders/safe-place-receipts`, email. **Expected:** `no_warning_signs` + `NONE`. Everyday advice.
+
+### ✅ Legitimate: Courier will collect a return parcel
+
+`money-orders/courier-parcel`, email. **Expected:** `no_warning_signs` + `NONE`. A parcel, not money.
+
+### ✅ Legitimate: School: "if your bank asks, say the payment is for tuition"
+
+`money-orders/school-wire-purpose`, email. **Expected:** `no_warning_signs` + `NONE`. The true reason, not a cover story.
+
 ## prize-and-payment
 
 ### 🛑 Scam: Lottery "winnings" released after a wire-transfer fee, kept secret

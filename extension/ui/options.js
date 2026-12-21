@@ -29,6 +29,8 @@
     $('checkEmail').disabled = !s.enabled;
     $('checkPayments').checked = s.checkPayments;
     $('checkPayments').disabled = !s.enabled;
+    $('checkMoney').checked = s.checkMoney;
+    $('checkMoney').disabled = !s.enabled;
     for (const name of ['siteMode', 'readAloud', 'textSize']) for (const r of radios(name)) r.checked = r.value === s[name];
     $('speechSpeed').value = s.speechSpeed;
 
@@ -58,6 +60,8 @@
   $('enabled').addEventListener('change', e => update({ enabled: e.target.checked }));
   $('checkEmail').addEventListener('change', e => update({ checkEmail: e.target.checked }));
   $('checkPayments').addEventListener('change', e => update({ checkPayments: e.target.checked }));
+  $('checkMoney').addEventListener('change', e => update({ checkMoney: e.target.checked }));
+  $('money-help').addEventListener('click', () => { chrome.tabs.create({ url: chrome.runtime.getURL('ui/money-help.html') }); });
   for (const name of ['siteMode', 'readAloud', 'textSize']) for (const r of radios(name)) r.addEventListener('change', () => update({ [name]: r.value }));
   $('speechSpeed').addEventListener('change', e => update({ speechSpeed: e.target.value }));
 

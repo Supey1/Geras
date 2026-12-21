@@ -12,6 +12,13 @@
 // Which level it is comes from the engine (checkPayment in rules.js, core/payment-rules.js). This
 // file decides nothing about scams; it only collects evidence and shows what comes back.
 //
+// It also notices the moment before money is SENT: to a person, as crypto, or on gift cards
+// (checkMoneyMove, core/money-rules.js). There the website is usually real (your own bank), so the
+// click is held and we ask one question: is someone telling you to do this?
+//   "No"               carries on, and isn't asked again on this page for a while
+//   "Yes, or not sure" shows what to do instead; the person can still choose to continue
+// The answer stays in this page: it is never saved or sent.
+//
 // Privacy: it never reads what anyone typed. Card boxes are recognized by their kind and name
 // only (PageScanner.isPaymentField), never their value; a button's label is its own words.
 // Nothing here is saved or sent anywhere.
@@ -35,8 +42,8 @@
     return text.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
   };
 
-  // The button (or button-like link) a click is on, if it is a "pay now" button.
-  function payButton(event) {
+  // The button (or button-like link) a click is on, and its words.
+  function buttonOf(event) {
     for (const node of event.composedPath()) {
       if (!node || node.nodeType !== Node.ELEMENT_NODE) continue;
       if (node.id === 'email-anti-scam-warning') return null; // our own card
@@ -44,13 +51,14 @@
         (node.localName === 'input' && /^(submit|button|image)$/i.test(node.type));
       if (!isButton) continue;
       const words = label(node);
-      return PAY_WORDS.test(words) ? { el: node, words } : null;
+      return { el: node, words };
     }
     return null;
   }
 
   const hasPaymentField = root => !!root && [...root.querySelectorAll('input')].some(PageScanner.isPaymentField);
   const active = () => Settings.shouldCheckPayments(Settings.current, location.hostname);
+  const asking = () => Settings.shouldAskBeforeSending(Settings.current, location.hostname);
 
   function evidenceFor(trigger, buttonText) {
     const page = PageScanner.snapshot();
@@ -70,15 +78,59 @@
     } catch (e) { /* outside the extension: nowhere to save it */ }
   }
 
+  // ---------- before sending money ----------
+
+  const ASK_AGAIN_MS = 30 * 60 * 1000;
+  let askedAt = -Infinity; // when the person last said "no, nobody is telling me to" on this page
+
+  // A link that only opens another page ("Send money" in a bank's menu) sends nothing yet.
+  const onlyNavigates = el => el.localName === 'a' && el.hasAttribute('href') && !/^(#|javascript:)/i.test(el.getAttribute('href').trim());
+
+  function moneyMove(button, toldToSend) {
+    return checkMoneyMove({
+      pageUrl: location.href, pageTitle: document.title, buttonText: button.words, toldToSend,
+      mainHeadings: [...document.querySelectorAll('h1')].slice(0, 3).map(h => h.textContent.replace(/\s+/g, ' ').trim().slice(0, 200)),
+    });
+  }
+
+  // Many people double-click everything. The second click must never land on a "continue" button
+  // that has just appeared: too soon, it only closes the card, and nothing is sent.
+  const TOO_SOON_MS = 700;
+  function notTooSoon(fn) {
+    const shown = Date.now();
+    return () => { if (Date.now() - shown > TOO_SOON_MS) fn(); };
+  }
+
+  function askBeforeSending(button, move, resume) {
+    const stop = () => {
+      const result = moneyMove(button, true);
+      EmailAntiScamPanel.showWarning({
+        result, money: { kind: result.kind }, modal: true,
+        primaryLabel: 'OK, I won\'t do it',
+        onContinue: notTooSoon(resume),
+        links: [{ label: 'I already sent money', onClick: () => { chrome.runtime.sendMessage({ type: 'OPEN_MONEY_HELP' }).catch(() => {}); } }],
+      });
+    };
+    EmailAntiScamPanel.showWarning({
+      result: move, money: { kind: move.kind }, modal: true,
+      primaryLabel: 'Yes, or not sure',
+      onBack: stop,
+      continueLabel: 'No, none of these. Continue',
+      onContinue: notTooSoon(() => { askedAt = Date.now(); resume(); }),
+      onEscape: () => {}, // nothing is sent; pressing the button again asks again
+    });
+  }
+
+  // ---------- paying a store ----------
+
   // Shows the card for this payment moment. Returns true if the moment must be held.
   //   resume()  carries on with what the person was doing, if they choose to continue
-  function check(trigger, buttonText, resume) {
-    const result = checkPayment(evidenceFor(trigger, buttonText));
+  function check(trigger, buttonText, resume, result = checkPayment(evidenceFor(trigger, buttonText))) {
     if (result.threatLevel === 'unknown') return false; // couldn't check: never get in the way
     const hold = stopsPerson(result);
     EmailAntiScamPanel.showWarning({
       result,
-      payment: { level: result.threatLevel, store: result.store, host: result.host },
+      payment: { level: result.threatLevel, store: result.store, service: result.service, host: result.host },
       modal: hold,
       autoCloseMs: result.threatLevel === 'low' ? 12000 : 0,
       primaryLabel: hold ? 'Go back to safety' : 'OK',
@@ -96,18 +148,25 @@
   }
 
   function onClick(event) {
-    if (!active()) return;
+    if (!active() && !asking()) return;
     if (event.type === 'auxclick' && event.button !== 1) return;
-    const button = payButton(event);
+    const button = buttonOf(event);
     if (!button) return;
     // The person chose "Continue anyway": this is our own replay of their click.
     if (passing === button.el) { letFormThrough(button.el); return; }
     if (!event.isTrusted) return; // a page's own a.click() is not the person paying
-    const hold = check('button', button.words, () => {
-      passing = button.el;
-      button.el.click();
-    });
-    if (hold) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+    const resume = () => { passing = button.el; button.el.click(); };
+    const hold = () => { event.preventDefault(); event.stopImmediatePropagation(); };
+
+    // A fake store is the bigger danger, so its warning comes first. Then the question about
+    // sending money. Then the calm card for an ordinary payment.
+    const payment = active() && PAY_WORDS.test(button.words) ? checkPayment(evidenceFor('button', button.words)) : null;
+    if (!(payment && stopsPerson(payment)) && asking() && Date.now() - askedAt > ASK_AGAIN_MS && !onlyNavigates(button.el)) {
+      const move = moneyMove(button, false);
+      if (move) { hold(); askBeforeSending(button, move, resume); return; }
+    }
+    if (!payment) return;
+    if (check('button', button.words, resume, payment)) { hold(); return; }
     letFormThrough(button.el);
   }
 

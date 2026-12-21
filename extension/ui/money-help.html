@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="../icons/icon-32.png">
+  <title>I already sent money - Granblock</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    main { max-width: 46rem; margin: 0 auto; }
+    .choices button { display: block; width: 100%; text-align: left; padding: 0.7rem 1rem; }
+    ol { padding-left: 1.6rem; }
+    ol li { margin: 0.6rem 0; }
+    @media print { button, .choices, .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1><img src="../icons/icon-32.png" alt="" width="28" height="28" style="vertical-align:middle;margin-right:0.4rem">I already sent money. What do I do now?</h1>
+    <p><strong>This is not your fault.</strong> These people do this for a living, and it happens to careful people every day. Acting quickly gives you the best chance of getting money back, so start with the first step.</p>
+
+    <section aria-labelledby="h-how" class="no-print">
+      <h2 id="h-how">How did you pay, or what did you give them?</h2>
+      <div class="choices" id="choices"></div>
+    </section>
+
+    <section aria-labelledby="h-steps" id="steps" hidden>
+      <h2 id="h-steps" tabindex="-1"></h2>
+      <ol id="step-list"></ol>
+      <button id="read" class="primary">🔊 Read to me</button>
+      <button id="print">Print these steps</button>
+      <button id="back">Choose something else</button>
+    </section>
+
+    <section aria-labelledby="h-everyone">
+      <h2 id="h-everyone">Everyone should do these too</h2>
+      <ul id="everyone"></ul>
+      <p class="note"><strong>Watch out for a second scam.</strong> Someone may call or email offering to get your money back for a fee. That is a scam too. No real agency charges you to help.</p>
+    </section>
+
+    <p class="muted">These steps follow advice from the Federal Trade Commission (consumer.ftc.gov), the U.S. Department of Justice, and the FBI's Internet Crime Complaint Center (ic3.gov). They are for the United States. This page doesn't save or send anything, including what you choose here.</p>
+  </main>
+  <script src="../settings.js"></script>
+  <script src="../speech.js"></script>
+  <script src="money-help.js"></script>
+</body>
+</html>

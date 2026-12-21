@@ -17,9 +17,9 @@ const CONTEXT_KEYS = {
   webpage: ['mainHeadings'],
   email: ['senderName', 'senderEmail', 'subject'],
   link: ['nearbyText', 'insideFrame', 'surroundingResult'],
-  payment: ['trigger', 'buttonText', 'mainHeadings'],
+  payment: ['trigger', 'buttonText', 'mainHeadings', 'toldToSend'],
 };
-const PAYMENT_TRIGGERS = ['button', 'submit', 'payment_field'];
+const PAYMENT_TRIGGERS = ['button', 'submit', 'payment_field', 'money_move'];
 const VERDICT_ACTIONS = {
   block: ['GO_BACK'],
   warn: ['GO_BACK', 'DO_NOT_ENTER_INFO', 'VERIFY_INDEPENDENTLY'],
@@ -83,6 +83,7 @@ function validateInput(input) {
     }
     if (input.source === 'payment' && !PAYMENT_TRIGGERS.includes(ctx.trigger)) problems.push(`context.trigger must be one of ${PAYMENT_TRIGGERS.join(', ')}`);
     if ('buttonText' in ctx && (typeof ctx.buttonText !== 'string' || ctx.buttonText.length > 100)) problems.push('context.buttonText must be a string of at most 100 characters');
+    if ('toldToSend' in ctx && typeof ctx.toldToSend !== 'boolean') problems.push('context.toldToSend must be true or false');
     if ('surroundingResult' in ctx && checkKeys(ctx.surroundingResult, ['verdict', 'recommendedAction'], 'context.surroundingResult', problems)) {
       const { verdict, recommendedAction } = ctx.surroundingResult;
       if (!(VERDICT_ACTIONS[verdict] || []).includes(recommendedAction)) problems.push('context.surroundingResult has an invalid verdict and action pair');

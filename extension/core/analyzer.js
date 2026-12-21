@@ -64,7 +64,8 @@
   }
 
   // Codes that mean "the message asks for money, details, or account action".
-  const ASKS = new Set(['PAYMENT_DEMAND', 'PAYMENT_METHOD_REQUEST', 'PAY_TO_CLAIM', 'PERSONAL_INFO_REQUEST', 'ACCOUNT_PROBLEM_CLAIM', 'THREAT_OF_CONSEQUENCES']);
+  const ASKS = new Set(['PAYMENT_DEMAND', 'PAYMENT_METHOD_REQUEST', 'PAY_TO_CLAIM', 'PERSONAL_INFO_REQUEST', 'ACCOUNT_PROBLEM_CLAIM', 'THREAT_OF_CONSEQUENCES',
+    'MOVE_MONEY_TO_SAFETY', 'COURIER_PICKUP', 'CRYPTO_ATM', 'COACHED_TO_LIE']);
 
   function evaluateEmail(input) {
     const ctx = input.context || {};
@@ -176,6 +177,10 @@
   function evaluatePayment(input) {
     const page = parseUrl(input.pageUrl || '');
     if (!page.ok || !page.isWeb) return { findings: [], host: '', incomplete: true };
+    // About to send money: the website is not the question (core/money-rules.js).
+    if ((input.context || {}).trigger === 'money_move') {
+      return { findings: core.moneyRules.checkMoneyMove(page, input), host: page.host, asksForSecrets: false };
+    }
     const { findings, store } = core.paymentRules.checkPayment(page, input);
     return { findings, host: page.host, store, asksForSecrets: (input.context || {}).trigger === 'payment_field' };
   }
@@ -280,8 +285,9 @@
         mainHeadings: (Array.isArray(ctx.mainHeadings) ? ctx.mainHeadings.slice(0, LIMITS.headings) : []).map(h => cleanText(h, LIMITS.short)),
         surroundingResult: surrounding ? { verdict: String(surrounding.verdict || ''), recommendedAction: String(surrounding.recommendedAction || '') } : undefined,
         // source 'payment': what showed the person was about to pay, and the button's own words
-        trigger: ['button', 'submit', 'payment_field'].includes(ctx.trigger) ? ctx.trigger : '',
+        trigger: ['button', 'submit', 'payment_field', 'money_move'].includes(ctx.trigger) ? ctx.trigger : '',
         buttonText: cleanText(ctx.buttonText, 100),
+        toldToSend: ctx.toldToSend === true, // the person's own answer to "is someone telling you to send this?"
       },
     };
   }

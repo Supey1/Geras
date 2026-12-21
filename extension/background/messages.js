@@ -12,6 +12,7 @@
 //   SHOW_WARNING         the click guard stopped a link: open the warning page (ui/warning.html) -> { ok }
 //   CONTINUE             the person chose "continue" on the warning page: checked again here,
 //                        and never allowed for a known dangerous website         -> { ok }
+//   OPEN_MONEY_HELP      open the "I already sent money" page (ui/money-help.html)  -> { ok }
 //   REPORT_FALSE_ALARM   save a "this is a false alarm" report on this computer   -> { ok }
 // Anything else gets { type: "ERROR" }.
 //
@@ -280,6 +281,18 @@
         if (!result || result.verdict === 'block') return { ok: false };
         try {
           await deps.tabs.update(sender.tab.id, { url: message.url });
+          return { ok: true };
+        } catch (e) {
+          return { ok: false };
+        }
+      },
+
+      // "I already sent money" on a warning card: open the help page in its own tab.
+      // Always the same page of ours; nothing in the message is used.
+      async OPEN_MONEY_HELP(message, sender) {
+        if (!sender || !sender.tab) return { ok: false };
+        try {
+          await deps.tabs.create({ url: `${deps.extensionOrigin}ui/money-help.html`, active: true, index: sender.tab.index + 1, openerTabId: sender.tab.id });
           return { ok: true };
         } catch (e) {
           return { ok: false };

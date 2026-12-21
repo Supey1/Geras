@@ -53,12 +53,48 @@ const Explain = (() => {
     DO_NOT_ENTER_INFO: () => `Do not enter your card number here. If you think the store is real, call it using the number on its real website or on your card statement, not a number on this page. ${NEVER_PAY}`,
   };
 
+  // Before you send money (content/payment-guard.js, core/money-rules.js). First a question: the
+  // website is usually real, so only the person can say whether someone is talking them into this.
+  const MONEY_ASK = {
+    transfer: 'Is someone telling you to send this money?',
+    crypto: 'Is someone telling you to buy or send crypto?',
+    gift_cards: 'Is someone telling you to buy gift cards?',
+  };
+  const MONEY_SIGNS = {
+    TOLD: 'Someone called, texted, or emailed and told you to do this.',
+    FEAR: 'They said your money is in danger, or you\'ll be in trouble.',
+    SECRET: 'They told you to hurry, keep it secret, or lie to your bank.',
+    MET_ONLINE: 'It\'s for someone you have only met online.',
+    CARD_NUMBERS: 'They want you to read or send them the numbers on the cards.',
+  };
+  const MONEY_STOP = {
+    transfer: 'Stop. Don\'t send this money.',
+    crypto: 'Stop. Don\'t buy or send this crypto.',
+    gift_cards: 'Stop. Don\'t buy these gift cards.',
+  };
+  const MONEY_ADVICE = 'Hang up, or stop replying. Then call your bank on the number on the back of your card, or call someone you trust, and tell them what happened. Take your time: a real company will wait.';
+
+  function describeMoney(r, money) {
+    const kind = Object.prototype.hasOwnProperty.call(MONEY_ASK, money.kind) ? money.kind : 'transfer';
+    const base = { verdict: r.verdict, more: [], note: '', canContinue: true };
+    if (r.recommendedAction === 'GO_BACK') {
+      return { ...base, icon: '🛑', label: 'STOP', headline: MONEY_STOP[kind], whyHeading: 'Why we\'re warning you', top: r.reasons, advice: MONEY_ADVICE, severity: 'high' };
+    }
+    const signs = kind === 'gift_cards' ? ['TOLD', 'CARD_NUMBERS', 'FEAR', 'SECRET'] : ['TOLD', 'FEAR', 'SECRET', 'MET_ONLINE'];
+    return {
+      ...base, icon: '✋', label: 'ONE QUESTION FIRST', headline: MONEY_ASK[kind], whyHeading: 'Is any of this happening?',
+      top: signs.map(code => ({ code, title: '', explanation: MONEY_SIGNS[code] })),
+      advice: '', // the buttons are the answer; anything more pushes "No" off a small screen
+      severity: 'medium',
+    };
+  }
+
   function describePayment(r, maxTop, payment) {
     const level = PAYMENT_LEVELS[payment.level] ? payment.level : (r.verdict === 'no_warning_signs' ? 'medium' : 'high');
     const v = PAYMENT_LEVELS[level];
     const host = String(payment.host || '').replace(/^www\./, '').replace(/:\d+$/, '');
     const reasons = level === 'low'
-      ? [{ code: 'KNOWN_STORE', title: 'Known store', explanation: `This website (${host}) belongs to ${payment.store || 'a well-known store'}, a store we know.` }]
+      ? [{ code: 'KNOWN_STORE', title: 'Known store', explanation: `This website (${host}) belongs to ${payment.store || 'a well-known store'}, a ${payment.service ? 'company' : 'store'} we know.` }]
       : r.reasons;
     let advice = PAYMENT_ADVICE.medium();
     if (level === 'low') advice = PAYMENT_ADVICE.low(host);
@@ -67,7 +103,8 @@ const Explain = (() => {
       verdict: r.verdict,
       icon: v.icon,
       label: v.label,
-      headline: r.verdict === 'block' ? 'Stop. This is a known dangerous website.' : v.headline,
+      headline: r.verdict === 'block' ? 'Stop. This is a known dangerous website.'
+        : level === 'low' && payment.service ? `This looks like the real ${payment.store} website` : v.headline,
       whyHeading: v.why,
       top: reasons.slice(0, maxTop),
       more: reasons.slice(maxTop),
@@ -82,10 +119,12 @@ const Explain = (() => {
   // describe(result) -> everything the interface needs.
   // Only the most important `maxTop` reasons are in `top`; the rest are in `more`.
   // where: 'email' for the Gmail panel (different advice: there is no page to leave);
-  //        'payment' for the transaction check, with payment = { level, store, host } from checkPayment().
+  //        'payment' for the transaction check, with payment = { level, store, service, host } from checkPayment();
+  //        'money' before sending money, with payment = { kind } from checkMoneyMove().
   function describe(result, maxTop = 3, where = '', payment = null) {
     const r = normalize(result);
     if (where === 'payment' && payment && r.verdict !== 'unknown') return describePayment(r, maxTop, payment);
+    if (where === 'money' && payment && r.verdict === 'warn') return describeMoney(r, payment);
     const v = r.verdict === 'warn' && r.recommendedAction === 'VERIFY_INDEPENDENTLY' ? VERDICTS.check : VERDICTS[r.verdict];
     const actions = where === 'email' ? { ...ACTIONS, ...EMAIL_ACTIONS } : ACTIONS;
     const action = Object.prototype.hasOwnProperty.call(actions, r.recommendedAction) ? actions[r.recommendedAction] : '';

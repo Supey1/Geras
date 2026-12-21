@@ -22,8 +22,8 @@
 
   // The scam checks (Person A), in this order.
   const ENGINE = [
-    'data/threat-list.js', 'data/addresses.js', 'data/companies.js', 'data/services.js', 'data/people.js', 'data/stores.js',
-    'core/url-normalizer.js', 'core/domain-rules.js', 'core/url-rules.js', 'core/payment-rules.js', 'core/text-rules.js',
+    'data/threat-list.js', 'data/addresses.js', 'data/companies.js', 'data/services.js', 'data/people.js', 'data/stores.js', 'data/money-services.js',
+    'core/url-normalizer.js', 'core/domain-rules.js', 'core/url-rules.js', 'core/money-rules.js', 'core/payment-rules.js', 'core/text-rules.js',
     'core/risk-policy.js', 'core/explanations.js', 'core/analyzer.js', 'rules.js', 'threat-sync.js',
   ];
   // Everywhere, in every frame (ads often load in their own frame): the engine,

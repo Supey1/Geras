@@ -65,6 +65,10 @@ assert.strictEqual(say(s({ checkEmail: false }), 'https://mail.google.com/mail/u
 // Nothing the popup says uses scores or rules.
 for (const url of ['https://news.example/', 'https://mail.google.com/']) assert.ok(!/score|rule|weight/i.test(JSON.stringify(say(s(), url, yes))));
 
+// The question before sending money follows its own switch, and the website's.
+assert.strictEqual(Settings.shouldAskBeforeSending(s(), 'chase.com'), true);
+assert.strictEqual(Settings.shouldAskBeforeSending(s({ checkMoney: false }), 'chase.com'), false);
+assert.strictEqual(Settings.shouldAskBeforeSending(s({ offSites: ['chase.com'] }), 'chase.com'), false);
 // Website access Chrome hasn't given (yet): the popup says so instead of "Yes" or "reload".
 const withAccess = (access, url) => PopupStatus.describePage({ settings: s(), url, reply: yes, access });
 assert.strictEqual(withAccess('all', 'https://news.example/').state, 'yes');
