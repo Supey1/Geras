@@ -145,7 +145,7 @@ const doc = renderDoc();
 if (UPDATE || !fs.existsSync(DOC)) {
   fs.writeFileSync(DOC, doc);
 } else {
-  check('docs/regression-cases.md is up to date', () => assert.ok(fs.readFileSync(DOC, 'utf8') === doc, 'run: node tests/regression.test.js --update'));
+  check('docs/regression-cases.md is up to date', () => assert.ok(fs.readFileSync(DOC, 'utf8').replace(/\r\n/g, '\n') === doc, 'run: node tests/regression.test.js --update'));
 }
 
 // ---------- summary ----------
