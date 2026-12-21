@@ -38,11 +38,54 @@ const Explain = (() => {
     return { verdict, reasons, recommendedAction: typeof result.recommendedAction === 'string' ? result.recommendedAction : '' };
   }
 
+  // The transaction check (content/payment-guard.js): the same card, worded by threat level.
+  // Icon AND word for every level, never colour alone, and LOW never says "safe".
+  const PAYMENT_LEVELS = {
+    low: { icon: '🟢', label: 'THREAT LEVEL: LOW', headline: 'This looks like a known store', why: 'What we checked' },
+    medium: { icon: '🟡', label: 'THREAT LEVEL: MEDIUM', headline: 'Check this store before you pay', why: 'Why we\'re warning you' },
+    high: { icon: '🛑', label: 'THREAT LEVEL: HIGH', headline: 'Stop. This may be a fake store.', why: 'Why we\'re warning you' },
+  };
+  const NEVER_PAY = 'Never pay with gift cards, wire transfers, crypto, or Zelle.';
+  const PAYMENT_ADVICE = {
+    low: host => `Before you pay, check that the address bar says ${host}. Paying with a credit card gives you the most protection if something goes wrong.`,
+    medium: () => `Check the website address carefully, and look up reviews of this store from other people. Pay with a credit card, not a gift card, debit card, or bank transfer. If anything feels wrong, stop. ${NEVER_PAY}`,
+    GO_BACK: () => `Don't pay here. Go back. If you think the store is real, call it using the number on its real website or on your card statement, not a number on this page. ${NEVER_PAY}`,
+    DO_NOT_ENTER_INFO: () => `Do not enter your card number here. If you think the store is real, call it using the number on its real website or on your card statement, not a number on this page. ${NEVER_PAY}`,
+  };
+
+  function describePayment(r, maxTop, payment) {
+    const level = PAYMENT_LEVELS[payment.level] ? payment.level : (r.verdict === 'no_warning_signs' ? 'medium' : 'high');
+    const v = PAYMENT_LEVELS[level];
+    const host = String(payment.host || '').replace(/^www\./, '').replace(/:\d+$/, '');
+    const reasons = level === 'low'
+      ? [{ code: 'KNOWN_STORE', title: 'Known store', explanation: `This website (${host}) belongs to ${payment.store || 'a well-known store'}, a store we know.` }]
+      : r.reasons;
+    let advice = PAYMENT_ADVICE.medium();
+    if (level === 'low') advice = PAYMENT_ADVICE.low(host);
+    else if (level === 'high') advice = (PAYMENT_ADVICE[r.recommendedAction] || PAYMENT_ADVICE.GO_BACK)();
+    return {
+      verdict: r.verdict,
+      icon: v.icon,
+      label: v.label,
+      headline: r.verdict === 'block' ? 'Stop. This is a known dangerous website.' : v.headline,
+      whyHeading: v.why,
+      top: reasons.slice(0, maxTop),
+      more: reasons.slice(maxTop),
+      advice,
+      note: '',
+      canContinue: level === 'high' && r.verdict === 'warn', // never for "block"; LOW and MEDIUM never hold anything
+      severity: level,
+      threatLevel: level,
+    };
+  }
+
   // describe(result) -> everything the interface needs.
   // Only the most important `maxTop` reasons are in `top`; the rest are in `more`.
-  // where: 'email' for the Gmail panel (different advice: there is no page to leave).
-  function describe(result, maxTop = 3, where = '') {
+  // where: 'email' for the Gmail panel (different advice: there is no page to leave);
+  //        'payment' for the transaction check, with payment = { level, store, host } from checkPayment().
+  function describe(result, maxTop = 3, where = '', payment = null) {
     const r = normalize(result);
+    if (where === 'payment' && payment && r.verdict !== 'unknown') return describePayment(r, maxTop, payment);
     const v = r.verdict === 'warn' && r.recommendedAction === 'VERIFY_INDEPENDENTLY' ? VERDICTS.check : VERDICTS[r.verdict];
     const actions = where === 'email' ? { ...ACTIONS, ...EMAIL_ACTIONS } : ACTIONS;
     const action = Object.prototype.hasOwnProperty.call(actions, r.recommendedAction) ? actions[r.recommendedAction] : '';
@@ -66,7 +109,7 @@ const Explain = (() => {
     return [model.headline + '.', ...model.top.map(r => r.explanation), model.advice].filter(Boolean).join(' ');
   }
 
-  return { describe, normalize, spokenText, VERDICTS, ACTIONS };
+  return { describe, normalize, spokenText, VERDICTS, ACTIONS, PAYMENT_LEVELS };
 })();
 
 // Lets tests load this file with Node. Chrome ignores this.
