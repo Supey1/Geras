@@ -18,7 +18,7 @@
 //   RISKY_DOMAIN_ENDING          an ending scam shops often use (.xyz, .top, .shop...)
 //   UNKNOWN_STORE                not one of the big stores we know (data/stores.js). Not a scam sign by itself.
 //
-// On a known store's OWN website only the list and an unsecured page count: real stores have
+// On a known store's (or a real bank's) OWN website only the list and an unsecured page count: real stores have
 // countdown deals and "add a gift card" boxes too, and we must never stand in the way of a real purchase.
 //
 // Privacy: forms are { action, hasPaymentField } only. Nothing anyone typed ever reaches this file.
@@ -30,6 +30,7 @@
     if (!core.urlNormalizer) require('./url-normalizer.js');
     if (!core.domainRules) require('./domain-rules.js');
     if (!core.urlRules) require('./url-rules.js');
+    if (!core.moneyRules) require('./money-rules.js');
     if (!(globalThis.GranblockData && globalThis.GranblockData.stores)) require('../data/stores.js');
   }
   const { parseUrl, sameSite, isSameOrSubdomain, isFreeHosting } = core.urlNormalizer;
@@ -124,6 +125,10 @@
     }
 
     if (store) return { findings, store: store.label };
+    // A real bank's or money service's own website: nothing here is a fake store ("Pay with Zelle" is
+    // its own product). Whether someone is being talked into sending is core/money-rules.js.
+    const service = core.moneyRules.serviceFor(hostname);
+    if (service) return { findings, store: service.label };
 
     findings.push({ code: 'UNKNOWN_STORE', subject: 'page', data: { host: host.replace(/^www\./, '') }, evidence: { kind: 'domain', value: hostname } });
     const address = urlRules.checkAddress(page, 'page').filter(f => f.code !== 'KNOWN_THREAT');

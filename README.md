@@ -8,7 +8,7 @@ A Chrome extension that stands between an older adult and a risky click. It chec
 
 Scammers target older adults by email because many are less familiar with newer technology and the tricks scammers use: fake bank alerts, fake delivery notices, "you've won" messages, and emails pretending to be a grandchild in trouble. Warnings in today's email apps are small, technical, or missing, and one wrong click can cost someone their savings.
 
-> TODO: add one or two statistics from a trusted source (for example, the FBI's annual Elder Fraud Report from IC3) and link to it.
+In 2025, Americans aged 60 and over reported **201,266 internet crimes to the FBI, with losses of more than $7.7 billion**, 59% more than the year before ([FBI IC3 Annual Report 2025](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)).
 
 ## What it does (version 0.6)
 
@@ -28,8 +28,18 @@ It protects at three levels. The stronger the evidence, the stronger the respons
 - Knows that the IRS says it never emails people first to ask for money or personal details
 - Catches "refund" scams (a surprise charge and a phone number to cancel it; with a deadline to call, it stops you) and "Hi Mom, this is my new number" messages
 - Catches investment and crypto scams (guaranteed or impossible profits plus a deposit, "send crypto and get double back", famous names on fake investment offers, including the "sweetheart, I made 300% on this platform" end of romance scams), job scams (paying for equipment or training, "deposit our check and send back the difference", emailing your Social Security or bank number for a job), "we can recover the money you lost" for a fee, and blackmail emails ("pay or the video goes to your contacts")
+- Catches the ways scammers get people to move their own money: "move your savings to a safe account", a courier coming to collect cash or gold, being told what to say to the bank teller, cash into a Bitcoin machine, "we refunded you too much", and (noted, not stopped) "our bank details have changed"
 - Doesn't warn about real bank alerts and newsletters sent from the company's own address with links only to the company, about ordinary marketing ("sale ends tonight"), or about newsletters that warn *about* scams
 - Clicking *any* link in an email that looks like a scam brings up the "Stop and check" warning first
+
+**Before you send money:**
+
+Most warnings ask whether a *website* is fake. The costliest scams use real ones: someone on the phone talks a person into sending the money themselves, from their real bank, or into buying real gift cards at a real store. Nothing on the page looks wrong. So when you are about to send money (Zelle, a wire, a payment app), buy or send crypto, or buy gift cards, Granblock holds the click and asks one question: **is someone telling you to do this?**
+- **"No, none of these"** continues, and it isn't asked again on that page for 30 minutes.
+- **"Yes, or not sure"** shows a clear stop: hang up, and call your bank on the number on the back of your card. You can still choose to continue.
+- It never asks when you pay a bill or move money between your own accounts, and a double-click can't press "continue" by accident.
+- **"I already sent money"** (on that card, in the toolbar popup, and in Settings) opens a page with what to do right now, by how you paid, including who to call. It can be read aloud or printed.
+- It reads only the button's words, the page's title and headings, and the address. The amount, who it goes to, and your answer are never saved or sent. Turn it off in Settings ("Ask me before I send money or buy gift cards").
 
 **On every website:**
 - **Before a click:** checks where the link really goes and, for ads, what the ad says
@@ -162,7 +172,7 @@ node tests/metrics.js # accuracy on the labelled examples, with every miss and f
 
 The scam checks:
 - `rules.test.js` checks each scam rule: an example that should trigger it and one that should not, which combinations of signs lead to each verdict, and the trickiest address cases (`paypal.com.fake-domain.example` must never count as PayPal, `paypal.com@evil.example` really goes to evil.example, two `github.io` sites belong to different people).
-- `regression.test.js` runs 103 realistic scam and legitimate examples in fourteen groups (fake account alerts, prizes, delivery fees, tech support and refund scams, grandparent scams, investment and crypto, jobs, recovery, blackmail, look-alike addresses, link mismatches, real bank alerts, real marketing, and articles about scams), each with the verdict it should get and the exact explanation the person reads. Readable version: [`docs/regression-cases.md`](docs/regression-cases.md).
+- `regression.test.js` runs 115 realistic scam and legitimate examples in fifteen groups (moving your own money, fake account alerts, prizes, delivery fees, tech support and refund scams, grandparent scams, investment and crypto, jobs, recovery, blackmail, look-alike addresses, link mismatches, real bank alerts, real marketing, and articles about scams), each with the verdict it should get and the exact explanation the person reads. Readable version: [`docs/regression-cases.md`](docs/regression-cases.md).
 - `robustness.test.js` checks hostile input: huge or tricky text can't slow the checks down, invisible or look-alike letters can't hide a company name, address tricks can't get past the known-dangerous list, and malformed input never crashes anything.
 - `screens.test.js` checks what each screen gets from the checks (pages with ads, clicks, emails, and when a person is stopped).
 - `service-worker.test.js` checks threat lookups, the blocking rules Chrome gets (normal addresses are never blocked), the warning page messages, and the on/off switch.
@@ -198,6 +208,8 @@ Be honest about what these mean: we wrote these examples ourselves, alongside th
 - **Some honest messages are noted:** a real receipt that gives a phone number to cancel ("Be careful", never "Stop") and a CD or annuity ad that says "guaranteed returns". A real employer who asks you to *email* your bank or Social Security number gets "Stop and check" on purpose: an email can't show whether there was an interview, and sending those numbers by email is unsafe even for a real job. Safety advice is recognized when it says "not", "never", "no", or "if someone…" right before the scam words, or mentions scams twice; advice worded any other way can still be flagged.
 - **Shortened and tracking links aren't followed.** We never open a link to see where it goes (that could warn the scammer). A shortened link stays a weak warning sign.
 - **Hand-picked lists:** email services and ad networks, companies and their official websites, and website endings (`core/url-normalizer.js` knows common two-part endings and free hosting sites, not the full Public Suffix List). Check each company entry against the company's own website.
+- **"Before you send money"** recognizes a hand-picked list of banks and money services (`extension/data/money-services.js`), and clear words like "Send money" anywhere else. A button that just says "Send" or "Continue" at a bank that isn't listed isn't noticed, and neither is anything in a bank's phone app or over the phone. It relies on an honest answer: a scammer who is still on the phone can coach someone to press "No".
+- **The "I already sent money" page** is for the United States. Its phone numbers and steps were checked in December 2026 and must be checked again before each release.
 - **The transaction check** knows a hand-picked list of big stores (`extension/data/stores.js`); every other store gets at least MEDIUM, even a good one. It notices a payment from the pay button's words, a card box, or a form with a card box, so a payment a website takes with its own script, or a final button with other words ("Continue"), may get no card. Card boxes inside another website's frame (most card processors) can't be seen, but the page's own pay button still can. It can't tell how **new** a website is: that needs an online lookup, and the transaction check sends nothing anywhere. "Too good" prices are recognized from words like "90% off" or "liquidation sale", not by knowing what things cost. Known stores' own websites are trusted like the companies' own websites: only the known-dangerous list and an unsecured page count there.
 - Rules can't catch every scam, especially new tricks, and scammers can avoid our exact wording.
 - Chrome only. It can't see text messages, phone calls, or other apps on the computer.

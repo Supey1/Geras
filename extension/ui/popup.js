@@ -94,6 +94,8 @@
     say(reply && reply.ok ? 'Checked again.' : 'Could not check again. Try reloading the page.');
   });
 
+  $('money-help').addEventListener('click', () => { chrome.tabs.create({ url: chrome.runtime.getURL('ui/money-help.html') }); });
+
   $('open-options').addEventListener('click', () => { chrome.runtime.openOptionsPage(); });
 
   // Pages react a moment after a setting changes, so look again shortly afterwards.

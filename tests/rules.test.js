@@ -376,11 +376,44 @@ const payment = ({ url, title = 'Checkout', text = 'Order summary. Card number.'
 const FAKE_BANK_LOGIN = page({ url: 'https://secure-update-center.example/', title: 'Wells Fargo Sign On', headings: ['Wells Fargo'], text: 'Username. Password.', forms: [passwordForm('https://secure-update-center.example/s')] });
 const BANK_SECURITY_ARTICLE = page({ url: 'https://news.example/bank-safety', title: 'How to keep your Wells Fargo account safe', headings: ['Bank security tips'], text: 'Never share your password. Scammers pretend to be your bank. Report phishing to your bank.' });
 
+const moneyMove = (url, buttonText, extra = {}) => ({
+  source: 'payment', pageUrl: url, pageTitle: '', visibleText: '', links: [], forms: [], context: { trigger: 'money_move', buttonText, ...extra },
+});
+
 const RULE_TESTS = [
   { code: 'UNKNOWN_STORE',
     triggers: [payment({ url: 'https://cozy-quilts.example/checkout' }), payment({ url: 'https://shop.example/www.walmart.com/checkout' })],
     doesNot: [payment({ url: 'https://www.walmart.com/checkout' }), payment({ url: 'https://granmart.example/checkout' }),
       page({ url: 'https://cozy-quilts.example/checkout', forms: [{ action: 'https://cozy-quilts.example/checkout', hasPassword: false, hasPaymentField: true }] })] },
+  { code: 'MONEY_LEAVES_NOW', // more in tests/money.test.js
+    triggers: [moneyMove('https://www.chase.com/', 'Send')],
+    doesNot: [moneyMove('https://www.chase.com/', 'Transfer to my savings'), moneyMove('https://www.chase.com/', 'Send', { toldToSend: true })] },
+  { code: 'TOLD_TO_SEND_MONEY',
+    triggers: [moneyMove('https://www.chase.com/', 'Send', { toldToSend: true })],
+    doesNot: [moneyMove('https://www.chase.com/', 'Send'), moneyMove('https://www.chase.com/', 'Make a payment', { toldToSend: true })] },
+  { code: 'MOVE_MONEY_TO_SAFETY',
+    triggers: [email({ text: 'To keep your money safe, move it to a new secure account that our agent has set up for you.' }), email({ text: 'Transfer your funds to a secure federal locker until the case is closed.' }),
+      email({ text: 'To protect your savings, you must withdraw the cash and buy gold bars.' }), email({ text: 'Transfer the money to protect it from hackers.' }),
+      page({ url: 'https://alert.example/', text: 'Move your savings to a protected government account today.' })],
+    doesNot: [email({ text: 'Never move your money to protect it. Only a scammer will tell you to do that.' }), email({ text: 'When you transfer money, we use encryption to protect it.' }),
+      email({ text: 'We use encryption to protect your money when you transfer funds online.' }), email({ text: 'Move your money to a secure account that earns 4.2% APY.' }),
+      email({ text: 'Print your receipts and put them in a safe place. Your savings goal is on track.' }), email({ text: 'Transfer money from your secure account in the app.' })] },
+  { code: 'COURIER_PICKUP',
+    triggers: [email({ text: 'Withdraw your savings and buy gold bars. A courier will come to your home to collect them.' }), email({ text: 'Our agent is coming to your home to pick up the cash after you withdraw $20,000.' })],
+    doesNot: [email({ text: 'A courier will pick up your package on Tuesday.' }), email({ text: 'You can withdraw cash at any branch. Our loan officer can meet you there.' }),
+      email({ text: 'Your bank will never send a courier to collect cash or gold from your home.' }), email({ text: 'Put your gold coins in a safe deposit box. The officer at the bank can help you.' })] },
+  { code: 'COACHED_TO_LIE',
+    triggers: [email({ text: 'If the bank teller asks, tell them the withdrawal is for home repairs.' }), email({ text: 'If the teller asks, say it is for a new car.' }), email({ text: 'Do not tell the bank why you need the cash.' })],
+    doesNot: [email({ text: 'Never tell anyone your bank PIN or password.' }), email({ text: "Don't tell the bank teller your PIN out loud. Type it in." }),
+      email({ text: 'If your bank asks for a reason, say the payment is for tuition.' }), email({ text: 'Please tell the bank about your new address.' })] },
+  { code: 'CRYPTO_ATM',
+    triggers: [email({ text: 'Take the cash to the Bitcoin ATM at the gas station and scan the QR code I sent you.' }), email({ text: 'Deposit $3,000 into the bitcoin machine.' })],
+    doesNot: [email({ text: 'Find a Bitcoin ATM near you with our app.' }), email({ text: 'Never put cash into a Bitcoin ATM because someone told you to.' }),
+      page({ url: 'https://coin-kiosk.example/', text: 'Use our Bitcoin ATM: insert cash into the machine and scan your QR code.' })] },
+  { code: 'CHANGED_BANK_DETAILS',
+    triggers: [email({ text: 'Please note our bank details have changed. Send the balance for invoice 220 to the new account below.' }), email({ text: 'Please use our new wire instructions for the closing payment.' })],
+    doesNot: [email({ text: 'We updated our privacy information. Your payment details have not changed.' }), email({ text: 'Our address has changed. Please send payments to our new office.' }),
+      email({ text: 'Please update your payment details to keep your subscription.' })] },
   { code: 'RISKY_PAYMENT_METHOD',
     triggers: [payment({ url: 'https://cozy-quilts.example/c', text: 'We only accept gift cards today.' }), payment({ url: 'https://cozy-quilts.example/c', text: 'Please pay via Zelle.' }),
       payment({ url: 'https://cozy-quilts.example/c', text: 'Buy gift cards at any store, then send us the codes.' })],
@@ -507,8 +540,8 @@ const RULE_TESTS = [
     triggers: [email({ text: 'Your package could not be delivered.' })],
     doesNot: [email({ text: 'Your package was delivered to the front door.' })] },
   { code: 'SECRECY_REQUEST',
-    triggers: [email({ text: "Please don't tell mom about this." })],
-    doesNot: [email({ text: 'Tell mom I said hi!' })] },
+    triggers: [email({ text: "Please don't tell mom about this." }), email({ text: "Don't tell anyone." })],
+    doesNot: [email({ text: 'Tell mom I said hi!' }), email({ text: "Don't tell anyone your bank account number." })] }, // advice, not a secret
   { code: 'FAMILY_EMERGENCY',
     triggers: [email({ text: 'Grandma, I was arrested and need bail money.' })],
     doesNot: [email({ text: 'Grandma, the hospital visit went fine. See you Sunday!' })] },
@@ -585,8 +618,10 @@ const RULE_TESTS = [
       email({ subject: 'Job offer', text: 'Your start date is May 1. Order your laptop from our approved vendor at no cost to you.' })] },
   { code: 'OVERPAYMENT',
     triggers: [email({ text: 'We mailed you a check for $2,450. Deposit it, keep $300, and send back the difference.' }),
-      email({ text: 'I overpaid you by mistake. Please wire the extra money back to me.' })],
-    doesNot: [email({ text: 'The price dropped, so we will refund the difference to your card.' }),
+      email({ text: 'I overpaid you by mistake. Please wire the extra money back to me.' }),
+      email({ text: 'We accidentally refunded you $4,000 instead of $400. Please return the extra money today.' })],
+    doesNot: [email({ text: 'We refunded you $24.99 for the returned kettle. It may take 5 days to appear.' }),
+      email({ text: 'The price dropped, so we will refund the difference to your card.' }),
       email({ text: 'Please pay the remaining balance by check.' }),
       email({ text: 'Please return the extra chairs to the hall by Friday.' }), // no check or deposit involved
       email({ text: "If someone overpays with a check and asks you to send back the difference, don't do it." })] },

@@ -55,6 +55,13 @@
     OVERPAYMENT: { tier: 'strong', points: 5, group: 'request', story: true },
     RECOVERY_FEE: { tier: 'strong', points: 5, group: 'request', story: true },
     SEXTORTION_THREAT: { tier: 'strong', points: 5, group: 'pressure', story: true },
+    // Getting people to move their own money (text-rules.js checkMoneyOrders).
+    MOVE_MONEY_TO_SAFETY: { tier: 'strong', points: 5, group: 'request', story: true },
+    COURIER_PICKUP: { tier: 'strong', points: 5, group: 'request', story: true },
+    COACHED_TO_LIE: { tier: 'strong', points: 5, group: 'pressure', story: true },
+    CRYPTO_ATM: { tier: 'strong', points: 5, group: 'request', story: true },
+    // Real suppliers do change banks. So do scammers in the middle of a real sale: check by phone.
+    CHANGED_BANK_DETAILS: { tier: 'moderate', points: 4, group: 'request', story: true },
 
     LOOKALIKE_DOMAIN: { tier: 'moderate', points: 4, group: 'destination' },
     IMPERSONATED_SITE: { tier: 'moderate', points: 4, group: 'identity' },
@@ -101,6 +108,9 @@
     RISKY_PAYMENT_METHOD: { tier: 'strong', points: 5, group: 'request' },
     TOO_GOOD_PRICE: { tier: 'weak', points: 1, group: 'claim' },
     UNKNOWN_STORE: { tier: 'weak', points: 1, group: 'context' },
+    // Before sending money (core/money-rules.js): the question, and the person's own "yes".
+    MONEY_LEAVES_NOW: { tier: 'weak', points: 1, group: 'context' },
+    TOLD_TO_SEND_MONEY: { tier: 'strong', points: 5, group: 'request' },
   };
 
   // When someone is about to PAY, these have no innocent version and stop the click on their own:

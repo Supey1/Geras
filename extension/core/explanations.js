@@ -150,6 +150,40 @@
       title: 'Asks for gift cards, wire, or crypto',
       explain: () => 'This page asks you to pay with gift cards, a wire transfer, crypto, or an app like Zelle. Real stores don\'t ask for these, and you can\'t get that money back once it\'s sent.',
     },
+    MONEY_LEAVES_NOW: {
+      title: 'Hard to get back',
+      explain: d => ({
+        crypto: 'Crypto payments usually can\'t be reversed.',
+        gift_cards: 'Once someone has the numbers on a gift card, the money is gone.',
+      })[d.kind] || 'This sends money straight out of your account, and it is very hard to get back.',
+    },
+    TOLD_TO_SEND_MONEY: {
+      title: 'Someone is telling you to send it',
+      explain: d => ({
+        crypto: 'You said someone may be telling you to buy or send crypto. Real companies, banks, and government agencies never tell people to do that.',
+        gift_cards: 'You said someone may be telling you to buy gift cards. Only scammers ask to be paid with gift cards.',
+      })[d.kind] || 'You said someone may be telling you to send this money. Scammers use real banks, so the website being real doesn\'t make the person real.',
+    },
+    MOVE_MONEY_TO_SAFETY: {
+      title: 'Tells you to move your money',
+      explain: () => 'It tells you to move your money to keep it safe. Your bank and the government never ask this. Only scammers do.',
+    },
+    COURIER_PICKUP: {
+      title: 'Someone coming to collect',
+      explain: () => 'It says someone will come to collect cash or gold from you. No bank, company, or government agency does this.',
+    },
+    COACHED_TO_LIE: {
+      title: 'Tells you what to say to your bank',
+      explain: () => 'It tells you to hide the real reason from your bank or the store. Anyone who asks you to lie about your own money is trying to steal it.',
+    },
+    CRYPTO_ATM: {
+      title: 'Bitcoin machine',
+      explain: () => 'It tells you to put cash into a Bitcoin machine. That money goes straight to a stranger and can\'t be taken back.',
+    },
+    CHANGED_BANK_DETAILS: {
+      title: 'New bank details',
+      explain: () => 'It says to send a payment to a new or changed bank account. Scammers break into real email conversations to do this. Before you pay, call the person on a number you already had.',
+    },
     TOO_GOOD_PRICE: {
       title: 'Price too good to be true',
       explain: () => 'The prices here look too good to be true. Fake stores use huge discounts to get your card details.',
@@ -256,7 +290,9 @@
     },
     OVERPAYMENT: {
       title: 'Send back the difference',
-      explain: () => 'It asks you to deposit a check and send part of the money back. The check will bounce days later, and the money you sent will be gone.',
+      explain: d => d.how === 'refund'
+        ? 'It says you were refunded or paid too much and asks for the extra back. No real refund works this way. Check your account yourself: the money usually never arrived.'
+        : 'It asks you to deposit a check and send part of the money back. The check will bounce days later, and the money you sent will be gone.',
     },
     JOB_DETAILS_REQUEST: {
       title: 'Job asks for private details',

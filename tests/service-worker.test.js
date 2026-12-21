@@ -427,6 +427,13 @@ test('CONTINUE: only from the warning page, checked again, and never to a known 
   assert.deepStrictEqual(await send(env, { type: 'CONTINUE', url: 'javascript:alert(1)' }, ON_WARNING_PAGE), { ok: false });
 });
 
+test('OPEN_MONEY_HELP opens only our own help page, whatever the message says', async () => {
+  const env = setup();
+  assert.deepStrictEqual(await send(env, { type: 'OPEN_MONEY_HELP', url: 'https://evil.example/' }), { ok: true });
+  assert.strictEqual(env.tabsCreated[0].url, 'chrome-extension://test-id/ui/money-help.html');
+  assert.deepStrictEqual(await send(env, { type: 'OPEN_MONEY_HELP' }, EXTENSION_PAGE), { ok: false }, 'no tab');
+});
+
 test('REPORT_FALSE_ALARM keeps at most 100 short reports, with no page text', async () => {
   const env = setup();
   for (let i = 0; i < 105; i++) {
@@ -830,7 +837,7 @@ test('sources: settings take a list of known sources; the single "provider" of t
 
 test('every script an extension page or the service worker loads exists', () => {
   const ext = path.join(__dirname, '..', 'extension');
-  for (const page of ['ui/warning.html', 'ui/options.html', 'ui/popup.html']) {
+  for (const page of ['ui/warning.html', 'ui/options.html', 'ui/popup.html', 'ui/money-help.html']) {
     const html = fs.readFileSync(path.join(ext, page), 'utf8');
     for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(ext, path.dirname(page), src)), `${page}: missing ${src}`);
   }

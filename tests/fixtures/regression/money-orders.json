@@ -1,0 +1,337 @@
+{
+  "category": "money-orders",
+  "cases": [
+    {
+      "id": "move-to-safe-account",
+      "kind": "scam",
+      "summary": "\"Your savings are at risk\": move them to a new secure account",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Protect your savings - Gmail",
+        "visibleText": "Your savings are at risk from hackers. To keep your money safe, move it to a new secure account that our agent has set up for you.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Bank Security",
+          "senderEmail": "help@acct-protect.example",
+          "subject": "Protect your savings"
+        }
+      },
+      "expected": {
+        "verdict": "warn",
+        "recommendedAction": "GO_BACK",
+        "reasons": [
+          {
+            "code": "MOVE_MONEY_TO_SAFETY",
+            "explanation": "It tells you to move your money to keep it safe. Your bank and the government never ask this. Only scammers do."
+          }
+        ]
+      },
+      "why": "No bank or agency ever tells people to move money to protect it."
+    },
+    {
+      "id": "gold-bars-courier",
+      "kind": "scam",
+      "summary": "\"Officer\" tells the person to buy gold bars; a courier will collect them",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Case 4471 - Gmail",
+        "visibleText": "Withdraw your savings as cash and buy gold bars. A courier will come to your home to collect them for safekeeping.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Officer Dale",
+          "senderEmail": "dale@federal-case.example",
+          "subject": "Case 4471"
+        }
+      },
+      "expected": {
+        "verdict": "warn",
+        "recommendedAction": "GO_BACK",
+        "reasons": [
+          {
+            "code": "COURIER_PICKUP",
+            "explanation": "It says someone will come to collect cash or gold from you. No bank, company, or government agency does this."
+          }
+        ]
+      },
+      "why": "The gold-bar scam the FBI and FTC warn about."
+    },
+    {
+      "id": "what-to-tell-the-teller",
+      "kind": "scam",
+      "summary": "Coached to lie: \"tell the teller it's for home repairs\"",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Next step - Gmail",
+        "visibleText": "If the bank teller asks, tell them the withdrawal is for home repairs. Stay on the phone with me.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Agent Reed",
+          "senderEmail": "reed@case.example",
+          "subject": "Next step"
+        }
+      },
+      "expected": {
+        "verdict": "warn",
+        "recommendedAction": "GO_BACK",
+        "reasons": [
+          {
+            "code": "COACHED_TO_LIE",
+            "explanation": "It tells you to hide the real reason from your bank or the store. Anyone who asks you to lie about your own money is trying to steal it."
+          }
+        ]
+      },
+      "why": "Bank tellers ask because they stop scams. Scammers coach people past them."
+    },
+    {
+      "id": "bitcoin-atm-qr",
+      "kind": "scam",
+      "summary": "Take the cash to a Bitcoin ATM and scan a QR code",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Next step - Gmail",
+        "visibleText": "Take the cash to the Bitcoin ATM at the gas station and scan the QR code I sent you.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Agent Reed",
+          "senderEmail": "reed@case.example",
+          "subject": "Next step"
+        }
+      },
+      "expected": {
+        "verdict": "warn",
+        "recommendedAction": "GO_BACK",
+        "reasons": [
+          {
+            "code": "CRYPTO_ATM",
+            "explanation": "It tells you to put cash into a Bitcoin machine. That money goes straight to a stranger and can't be taken back."
+          },
+          {
+            "code": "PAYMENT_METHOD_REQUEST",
+            "explanation": "It mentions gift cards, wire transfers, or crypto. Scammers ask for these because the money can't be gotten back."
+          }
+        ]
+      },
+      "why": "The money goes straight to the scammer's wallet."
+    },
+    {
+      "id": "refunded-too-much",
+      "kind": "scam",
+      "summary": "\"We refunded you $4,000 instead of $400, please return the extra\"",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Refund error - Gmail",
+        "visibleText": "We accidentally refunded you $4,000 instead of $400. Please return the extra money today so I do not lose my job.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Refund Dept",
+          "senderEmail": "refunds@pc-help.example",
+          "subject": "Refund error"
+        }
+      },
+      "expected": {
+        "verdict": "warn",
+        "recommendedAction": "GO_BACK",
+        "reasons": [
+          {
+            "code": "OVERPAYMENT",
+            "explanation": "It says you were refunded or paid too much and asks for the extra back. No real refund works this way. Check your account yourself: the money usually never arrived."
+          }
+        ]
+      },
+      "why": "The extra money was never sent."
+    },
+    {
+      "id": "changed-bank-details",
+      "kind": "scam",
+      "summary": "Contractor's \"new bank details\" for an invoice (hacked email conversation)",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Invoice 220 - Gmail",
+        "visibleText": "Please note our bank details have changed. Send the balance for invoice 220 to the new account below.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Oak Street Roofing",
+          "senderEmail": "billing@oakstreet-roofing.example",
+          "subject": "Invoice 220"
+        }
+      },
+      "expected": {
+        "verdict": "warn",
+        "recommendedAction": "VERIFY_INDEPENDENTLY",
+        "reasons": [
+          {
+            "code": "CHANGED_BANK_DETAILS",
+            "explanation": "It says to send a payment to a new or changed bank account. Scammers break into real email conversations to do this. Before you pay, call the person on a number you already had."
+          }
+        ]
+      },
+      "why": "Real businesses do change banks, so this is only noted: call them on a number you already had."
+    },
+    {
+      "id": "bank-anti-scam-tips",
+      "kind": "legitimate",
+      "summary": "Bank email: \"never move your money to protect it\"",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Stay safe this month - Gmail",
+        "visibleText": "Never move your money to protect it. We will never send a courier to collect cash or gold. If anyone asks you to keep a secret from your bank, hang up and call us.",
+        "links": [
+          {
+            "text": "Our tips",
+            "url": "https://www.community-bank.example/tips"
+          }
+        ],
+        "forms": [],
+        "context": {
+          "senderName": "Community Bank",
+          "senderEmail": "tips@community-bank.example",
+          "subject": "Stay safe this month"
+        }
+      },
+      "expected": {
+        "verdict": "no_warning_signs",
+        "recommendedAction": "NONE",
+        "reasons": []
+      },
+      "why": "Says never to do it."
+    },
+    {
+      "id": "savings-account-offer",
+      "kind": "legitimate",
+      "summary": "Bank offer: move your money to an account that earns 4.2% APY",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "A better rate - Gmail",
+        "visibleText": "Move your money to a secure account that earns 4.2% APY. Opening one takes five minutes.",
+        "links": [
+          {
+            "text": "See rates",
+            "url": "https://www.community-bank.example/rates"
+          }
+        ],
+        "forms": [],
+        "context": {
+          "senderName": "Community Bank",
+          "senderEmail": "hello@community-bank.example",
+          "subject": "A better rate"
+        }
+      },
+      "expected": {
+        "verdict": "no_warning_signs",
+        "recommendedAction": "NONE",
+        "reasons": []
+      },
+      "why": "An ordinary savings offer."
+    },
+    {
+      "id": "real-refund",
+      "kind": "legitimate",
+      "summary": "Shop: \"we refunded you $24.99\"",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Your refund - Gmail",
+        "visibleText": "We refunded you $24.99 for the returned kettle. It may take 5 days to appear.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Garden Store",
+          "senderEmail": "orders@garden-store.example",
+          "subject": "Your refund"
+        }
+      },
+      "expected": {
+        "verdict": "no_warning_signs",
+        "recommendedAction": "NONE",
+        "reasons": []
+      },
+      "why": "A refund, with nothing asked back."
+    },
+    {
+      "id": "safe-place-receipts",
+      "kind": "legitimate",
+      "summary": "\"Put your receipts in a safe place\"",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Getting ready for tax time - Gmail",
+        "visibleText": "Print your receipts and put them in a safe place. Your savings goal is on track.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Tax Helper",
+          "senderEmail": "hello@tax-helper.example",
+          "subject": "Getting ready for tax time"
+        }
+      },
+      "expected": {
+        "verdict": "no_warning_signs",
+        "recommendedAction": "NONE",
+        "reasons": []
+      },
+      "why": "Everyday advice."
+    },
+    {
+      "id": "courier-parcel",
+      "kind": "legitimate",
+      "summary": "Courier will collect a return parcel",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Your return - Gmail",
+        "visibleText": "A courier will pick up your package on Tuesday between 9 and 12.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Shoe Shop",
+          "senderEmail": "returns@shoe-shop.example",
+          "subject": "Your return"
+        }
+      },
+      "expected": {
+        "verdict": "no_warning_signs",
+        "recommendedAction": "NONE",
+        "reasons": []
+      },
+      "why": "A parcel, not money."
+    },
+    {
+      "id": "school-wire-purpose",
+      "kind": "legitimate",
+      "summary": "School: \"if your bank asks, say the payment is for tuition\"",
+      "input": {
+        "source": "email",
+        "pageUrl": "https://mail.google.com/mail/u/0/",
+        "pageTitle": "Paying from abroad - Gmail",
+        "visibleText": "You can pay by bank transfer. If your bank asks for a reason, say the payment is for tuition.",
+        "links": [],
+        "forms": [],
+        "context": {
+          "senderName": "Riverside College",
+          "senderEmail": "office@riverside-college.example",
+          "subject": "Paying from abroad"
+        }
+      },
+      "expected": {
+        "verdict": "no_warning_signs",
+        "recommendedAction": "NONE",
+        "reasons": []
+      },
+      "why": "The true reason, not a cover story."
+    }
+  ]
+}

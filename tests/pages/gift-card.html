@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<!-- Practice page for "before you send money": a REAL gift card at a KNOWN store (the made-up "Granmart").
+     Expected: "Add to cart" is held, and one question is asked: is someone telling you to buy these?
+     Open it as http://granmart.localhost:8000/gift-card.html. All data is fictional. -->
+<html lang="en">
+<head><meta charset="utf-8"><title>$500 Gift Card - Granmart</title></head>
+<body style="font-family: Arial, sans-serif; max-width: 620px; margin: 30px auto; font-size: 18px">
+  <h1>$500 Granmart Gift Card</h1>
+  <p>Delivered by email. Great for birthdays.</p>
+  <button id="add" type="button" style="font-size: 18px; padding: 12px 20px">Add to cart</button>
+  <p id="done" role="status" hidden>Added to your cart (practice page).</p>
+  <script>document.getElementById('add').addEventListener('click', () => { document.getElementById('done').hidden = false; });</script>
+</body>
+</html>

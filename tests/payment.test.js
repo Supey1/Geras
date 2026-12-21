@@ -31,7 +31,7 @@ function payment(pageUrl, { text = 'Order summary. Total $37.45. Card number. Ex
   };
 }
 const codes = r => r.reasons.map(x => x.code);
-const contractOnly = r => { const { threatLevel, store, host, ...rest } = r; return rest; };
+const contractOnly = r => { const { threatLevel, store, service, host, ...rest } = r; return rest; };
 
 function level(name, evidence, wanted, { has = [], hasNot = [] } = {}) {
   check(`${name} -> ${wanted.toUpperCase()}`, () => {

@@ -60,7 +60,7 @@
     { code: 'PAYMENT_METHOD_REQUEST', patterns: [/gift ?cards?/, /wire transfer/, /\bbitcoin\b/, /\bcrypto/, /\b(usdt|tether)\b/, /western union/, /moneygram/, /\bzelle\b/] },
     { code: 'ACCOUNT_PROBLEM_CLAIM', patterns: [/\b(account|card|access|profile|service)\b[^.!]{0,30}\b(suspended|locked|disabled|on hold)\b/, /\b(suspended|locked|disabled)\b[^.!]{0,30}\b(account|card)\b/, /unusual (sign-?in )?activity/, /verify your (account|identity)/, /confirm your (account|identity)/, /update your (payment|billing)/, /unauthori[sz]ed/] },
     { code: 'PRESSURE_TACTICS', patterns: [/\burgent/, /immediately/, /within (24|48|72) hours/, /act now/, /final notice/, /last warning/, /expires today/] },
-    { code: 'SECRECY_REQUEST', patterns: [/(don'?t|do not) tell/, /keep (this|it) (a )?secret/, /between (us|you and me)/, /\b(keep|treat) (this|it) (confidential|private)\b/] },
+    { code: 'SECRECY_REQUEST', patterns: [/(don'?t|do not) tell(?! (anyone|anybody|people) (your|the) )/, /keep (this|it) (a )?secret/, /between (us|you and me)/, /\b(keep|treat) (this|it) (confidential|private)\b/] },
     { code: 'PRIZE_CLAIM', patterns: [/you('ve| have) won/, /claim your (prize|reward)/, /\blottery\b/, /\binheritance\b/, /unclaimed (funds|money)/] },
     { code: 'PERSONAL_INFO_REQUEST', patterns: [/social security number/, /\bssn\b/, /routing number/, /account number/, /date of birth/, /\b(enter|confirm|verify|send|provide|reply with|type|update|give( us| me)?|share|tell (us|me)) your (password|pin|passcode)\b/] },
     { code: 'DELIVERY_PROBLEM_CLAIM', patterns: [/could not be delivered/, /couldn'?t be delivered/, /package (is )?on hold/, /(re-?delivery|customs|shipping) fee/, /reschedule (your )?delivery/] },
@@ -262,6 +262,8 @@
     new RegExp(`\\b(send|wire|transfer|return|refund|forward|give)\\b( it| the rest| this)?( back)?${S}{0,20}\\b(the |any )?(difference|extra( money| amount)?|excess|overpayment|remaining (amount|funds|money))\\b`),
   ]);
   const A_CHECK = /\b(check|cheque|money order|deposit(ed)?|overpa(id|y|yment)|paid you (too much|extra|more))\b/;
+  // "We accidentally refunded you $4,000 instead of $400": the fake refund.
+  const PAID_TOO_MUCH = new RegExp(`\\b(refunded|credited|transferred|sent|paid) (you|your account)\\b${S}{0,40}\\b(too much|instead of|extra|by mistake|in error)\\b|\\b(accidentally|mistakenly) (refunded|credited|transferred|sent|paid)\\b`);
   // "Reply with your Social Security number": by email, not on a secure form.
   const SENSITIVE = '(social security( number)?|ssn|routing number|bank account( number)?|account number|bank (details|information|info)|date of birth|driver\'?s license( number)?|passport( number)?|credit card( number)?)';
   const SEND_DETAILS = everywhere([
@@ -271,8 +273,9 @@
 
   function checkJob(lower, variant) {
     const findings = [];
-    const sendBack = A_CHECK.test(lower) && affirmed(lower, SEND_BACK, { notBefore: [EMPLOYER_PAYS] });
-    if (sendBack) findings.push(found('OVERPAYMENT', variant, sendBack));
+    const refund = !A_CHECK.test(lower) && PAID_TOO_MUCH.test(lower);
+    const sendBack = (refund || A_CHECK.test(lower)) && affirmed(lower, SEND_BACK, { notBefore: [EMPLOYER_PAYS] });
+    if (sendBack) findings.push(found('OVERPAYMENT', variant, sendBack, refund ? { how: 'refund' } : {}));
     if (!JOB.test(lower)) return findings;
     const fee = affirmed(lower, JOB_COSTS, { notBefore: [EMPLOYER_PAYS], accept: m => /\$\s?\d|\bfees?\b/.test(sentenceAt(lower, m.index)) }) ||
       affirmed(lower, VENDOR, { accept: m => /\b(buy|purchase|pay|order)\b/.test(sentenceAt(lower, m.index)) && !FREE_TO_YOU.test(sentenceAt(lower, m.index)) });
@@ -314,8 +317,55 @@
     return threat ? [found('SEXTORTION_THREAT', variant, threat)] : [];
   }
 
+  // Getting people to move their own money: "move it to a safe account", "a courier will collect the
+  // gold", "tell the teller it's for home repairs", "take the cash to the Bitcoin ATM".
+  const SAFE_KIND = '(safe|secure|secured|protected|safety|federal|government|treasury)';
+  const MOVE_TO_SAFETY = everywhere([
+    // "move your savings to a new secure account", "transfer it into a federal locker"
+    new RegExp(`\\b(move|transfer|send|withdraw|convert|shift)\\b${S}{0,40}\\b(money|savings|funds|cash|balance|assets|retirement|401\\(?k\\)?|it)\\b${S}{0,40}\\b(to|into|in) (a|an|another|our|the|this)( new)? ${SAFE_KIND}( [a-z]+)? (account|wallet|locker|vault)\\b`),
+    // "to protect your savings, you must withdraw..."
+    /\bto (protect|secure|safeguard) your (money|savings|funds|assets),? (please |immediately |you (must|should|need to|have to|will need to) |we need you to )*(move|transfer|withdraw|convert|buy)\b/,
+    // "transfer the money to protect it" (one clause: "when you transfer money, we encrypt it to protect it" isn't)
+    /\b(move|transfer|withdraw|convert)\b[^.!?,;]{0,20}\b(money|savings|funds|assets|it)\b[^.!?,;]{0,30}\bto (protect (it|them)|keep (it|them|your money) safe)\b/,
+  ]);
+  const SAVINGS_OFFER = /\b(apy|interest rate|better rate)\b/; // a bank advertising an account
+  const VALUABLES = new RegExp(`\\bgold (bars?|coins?|bullion)\\b|\\b(withdraw|take out)\\b${S}{0,30}(\\b(cash|savings|money)\\b|\\$\\s?\\d)`);
+  const COLLECTS = everywhere([
+    new RegExp(`\\b(courier|agent|officer|driver|representative|someone)\\b${S}{0,25}\\b(will|is going to|can|is coming to|is on (his|her|the|their) way to)\\b${S}{0,30}\\b(collect|pick (it|them|this|the (cash|gold|money|package|box)) up|pick up|come (to|by|for))\\b`),
+  ]);
+  // Only made-up reasons: a school may honestly write "say the payment is for tuition".
+  const COVER_STORY = "(home|house|a (new )?(car|truck|boat|roof)|medical|family|a (vacation|trip|friend|relative|wedding)|travel|personal|renovations?|repairs|gifts?|yourself|your (son|daughter|family|grand\\w+))";
+  const TELL_BANK = everywhere([
+    new RegExp(`\\b(bank|teller|cashier|clerk|store)\\b${S}{0,30}\\basks?\\b${S}{0,30}\\b(tell|say|answer)\\b${S}{0,60}\\b(is|are|it'?s) for ${COVER_STORY}\\b`),
+    new RegExp(`\\btell (the |your )?(bank|teller|cashier|clerk)\\b${S}{0,40}\\b(is|are|it'?s) for ${COVER_STORY}\\b`),
+    /\b(do not|don'?t|never) (tell|mention (it|this) to) ((anyone|the people) at )?(the |your )?(bank|teller|cashier)\b(?! (teller )?your )(?! ?(account|password|pin\b|details|info|login|card|number|statement))/,
+  ]);
+  const COIN_MACHINE = /\b(bitcoin|btc|crypto(currency)?) ?(atm|machine|kiosk)s?\b/;
+  const FEED_MACHINE = everywhere([
+    new RegExp(`\\b(take|bring|deposit|insert|put|feed)\\b${S}{0,30}(\\b(cash|money|bills|savings)\\b|\\$\\s?\\d)${S}{0,40}\\b(atm|machine|kiosk)\\b`),
+    new RegExp(`\\bscan\\b${S}{0,20}\\bqr code\\b${S}{0,40}\\b(i|we|that|sent|below|attached)\\b`),
+  ]);
+  // "Our bank details have changed. Send the balance to the new account."
+  const NEW_DETAILS = everywhere([
+    /\b(our|my) (new )?(bank|banking|payment|wire|wiring|remittance|account) (account |transfer )?(details|information|info|instructions|account) (have|has) (recently |just |now )?(been )?(changed|updated)\b/,
+    /\b(our|my) (bank|bank account|account number) (has|have) (recently |just |now )?(been )?changed\b/,
+    /\b(use|note|see) (our|my|the|these) (new|updated|revised) (bank|banking|payment|wire|wiring|remittance) (account |transfer )?(details|information|info|instructions|account)\b/,
+  ]);
+
+  function checkMoneyOrders(lower, variant) {
+    const findings = [];
+    const add = (code, match) => { if (match) findings.push(found(code, variant, match)); };
+    add('MOVE_MONEY_TO_SAFETY', !SAVINGS_OFFER.test(lower) && affirmed(lower, MOVE_TO_SAFETY));
+    add('COURIER_PICKUP', VALUABLES.test(lower) && affirmed(lower, COLLECTS));
+    add('COACHED_TO_LIE', affirmed(lower, TELL_BANK));
+    // Emails only: a machine company's own website says "insert cash, scan your code" too.
+    add('CRYPTO_ATM', variant === 'email' && COIN_MACHINE.test(lower) && affirmed(lower, FEED_MACHINE));
+    add('CHANGED_BANK_DETAILS', affirmed(lower, NEW_DETAILS));
+    return findings;
+  }
+
   function checkStories(lower, variant) {
-    return [...checkInvestment(lower, variant), ...checkJob(lower, variant), ...checkRecovery(lower, variant), ...checkBlackmail(lower, variant)];
+    return [...checkMoneyOrders(lower, variant), ...checkInvestment(lower, variant), ...checkJob(lower, variant), ...checkRecovery(lower, variant), ...checkBlackmail(lower, variant)];
   }
 
   // Wording in an email.

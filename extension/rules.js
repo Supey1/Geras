@@ -23,7 +23,9 @@
 //   checkEmail(evidence)    an email from content/gmail-adapter.js
 //                           -> result + links [{ text, host, flags }]
 //   checkPayment(evidence)  someone is about to pay (content/payment-guard.js)
-//                           -> result + threatLevel ('low' | 'medium' | 'high' | 'unknown'), store, host
+//                           -> result + threatLevel ('low' | 'medium' | 'high' | 'unknown'), store, service, host
+//   checkMoneyMove(move)    someone is about to send money, buy crypto, or buy gift cards
+//                           -> null, or result + kind, service, host
 //   stopsPerson(result)     should the screen stop the person (block, GO_BACK, DO_NOT_ENTER_INFO)?
 //                           "warn" + VERIFY_INDEPENDENTLY never interrupts.
 //
@@ -210,6 +212,27 @@ function checkEmail(evidence, options) {
   return { ...result, links };
 }
 
+// Before you send money: is the person about to send money that's very hard to get back
+// (to a person, as crypto, or on gift cards)? (content/payment-guard.js, core/money-rules.js)
+//   move = { pageUrl, pageTitle, mainHeadings, buttonText, toldToSend }
+// Returns null when this isn't sending money. Otherwise the contract result, plus kind
+// ('transfer' | 'crypto' | 'gift_cards'), service (the bank or service's name, or ''), and host:
+//   first          warn + VERIFY_INDEPENDENTLY: ASK whether someone is telling them to
+//   toldToSend     warn + GO_BACK: the person said yes, or wasn't sure
+function checkMoneyMove(move) {
+  const m = move && typeof move === 'object' ? move : {};
+  const text = v => (typeof v === 'string' ? v : '');
+  const input = {
+    source: 'payment', pageUrl: text(m.pageUrl), pageTitle: text(m.pageTitle), visibleText: '', links: [], forms: [],
+    context: { trigger: 'money_move', buttonText: text(m.buttonText).slice(0, 100), mainHeadings: (Array.isArray(m.mainHeadings) ? m.mainHeadings : []).slice(0, 3), ...(m.toldToSend === true ? { toldToSend: true } : {}) },
+  };
+  const result = analyze(input);
+  if (result.verdict !== 'warn') return null;
+  const page = GranblockCore.urlNormalizer.parseUrl(input.pageUrl);
+  const found = GranblockCore.moneyRules.moneyMove(page, GranblockCore.analyzer.cleanInput(input));
+  return { ...result, kind: found.kind, service: found.service, host: page.host };
+}
+
 // The transaction check: someone is about to pay on a page (content/payment-guard.js).
 // evidence = the page scanner's evidence with source 'payment' and context { trigger, buttonText }.
 // Returns the contract result plus, for the screen:
@@ -223,15 +246,16 @@ function checkPayment(evidence, options) {
   const result = analyze(e, options);
   const parsed = GranblockCore.urlNormalizer.parseUrl(e && typeof e.pageUrl === 'string' ? e.pageUrl : '');
   const host = parsed.ok && parsed.isWeb ? parsed.host : '';
-  const known = host ? GranblockCore.paymentRules.knownStoreFor(parsed.hostname) : null;
+  const known = host ? GranblockCore.paymentRules.knownStoreFor(parsed.hostname) || GranblockCore.moneyRules.serviceFor(parsed.hostname) : null;
   let threatLevel = 'unknown';
   if (stopsPerson(result)) threatLevel = 'high';
   else if (result.verdict === 'warn') threatLevel = 'medium';
   else if (result.verdict === 'no_warning_signs') threatLevel = known ? 'low' : 'medium';
-  return { ...result, threatLevel, store: known ? known.label : '', host };
+  // service: it's a real bank or money service (data/money-services.js), not a store
+  return { ...result, threatLevel, store: known ? known.label : '', service: !!known && !GranblockCore.paymentRules.knownStoreFor(parsed.hostname), host };
 }
 
 // Lets the tests load this file with Node. Chrome ignores this.
 if (typeof module !== 'undefined') {
-  module.exports = { analyze, whenToLookUp, checkWebpage, checkLinkClick, checkEmail, checkPayment, stopsPerson, analyzeEmail, analyzeLink, analyzePage };
+  module.exports = { analyze, whenToLookUp, checkWebpage, checkLinkClick, checkEmail, checkPayment, checkMoneyMove, stopsPerson, analyzeEmail, analyzeLink, analyzePage };
 }

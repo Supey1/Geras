@@ -108,6 +108,8 @@ const EmailAntiScamPanel = (() => {
   //   onBack, onContinue (shown only for "warn"), onReport (optional),
   //   where: 'email' in the Gmail panel (email advice instead of "close this page"),
   //   payment: { level, store, host } from checkPayment(): the transaction check's threat-level wording,
+  //   money: { kind } from checkMoneyMove(): the question before sending money, or the stop card after "yes",
+  //   continueLabel, links: see WarningView.render; onEscape: what Escape does on a covering card (default: onBack),
   //   autoCloseMs: close a corner card on its own after this long (the calm LOW card)
   // }
   let autoClose = null;
@@ -117,7 +119,7 @@ const EmailAntiScamPanel = (() => {
     clearTimeout(autoClose);
     lastOptions = options;
     previousFocus = document.activeElement;
-    const model = options.payment
+    const model = options.money ? Explain.describe(options.result, 3, 'money', options.money) : options.payment
       ? Explain.describe(options.result, 3, 'payment', options.payment)
       : Explain.describe(options.result, 3, options.where);
     const done = fn => () => { close(); if (options.leaveChip) showChip(model); if (fn) fn(); };
@@ -130,6 +132,8 @@ const EmailAntiScamPanel = (() => {
       destination: options.destination,
       extras: options.extras,
       primaryLabel: options.primaryLabel,
+      continueLabel: options.continueLabel,
+      links: options.links,
       corner: !options.modal,
       onBack: done(options.onBack),
       onContinue: options.onContinue ? done(options.onContinue) : null,
@@ -151,7 +155,7 @@ const EmailAntiScamPanel = (() => {
     } else {
       shadow.append(card);
     }
-    shadow.addEventListener('keydown', e => { if (e.key === 'Escape') done(options.modal ? options.onBack : null)(); });
+    shadow.addEventListener('keydown', e => { if (e.key === 'Escape') done(options.modal ? options.onEscape || options.onBack : null)(); });
     document.documentElement.append(host);
     // A corner card does not take focus from the page; a covering card must.
     // ...without scrolling a tall card down to the button: the person must see the headline first.
