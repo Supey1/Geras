@@ -40,7 +40,7 @@ Built by the browser integration (Person B) and passed to the detection engine (
 
 | Field | Type | Required | Meaning |
 |---|---|---|---|
-| `source` | `"webpage"` \| `"email"` \| `"link"` | yes | What is being checked (see below). |
+| `source` | `"webpage"` \| `"email"` \| `"link"` \| `"payment"` | yes | What is being checked (see below). |
 | `pageUrl` | string | yes | Full address of the page the person is on. `""` if there isn't one (for example, a practice page opened as a file). |
 | `pageTitle` | string | yes | The page's title. `""` if none. |
 | `visibleText` | string | yes | Visible words only (no hidden text, no code), up to 50,000 characters. Text that appears later (pop-ups) goes at the END, so never cut it off to make room: on a long page that is exactly where the scam is. For email: the message text. |
@@ -107,6 +107,16 @@ context: {
     verdict: "warn",
     recommendedAction: "GO_BACK"
   }
+}
+```
+
+**`source: "payment"`**: the transaction check. The person is about to pay on this page (`content/payment-guard.js`): they clicked a button such as "Place order" or "Pay now", submitted a form with a card box, or clicked into a card box for the first time on the page. `pageUrl`, `pageTitle`, `visibleText`, `links`, and `forms` are the page scanner's whole-page evidence, exactly as for `"webpage"`.
+
+```js
+context: {
+  trigger: "button",          // "button" | "submit" | "payment_field" (a card box: the advice becomes "don't enter your card here")
+  buttonText: "Place order",  // the button's OWN words (its label), up to 100 characters. "" for a card box. Never anything typed.
+  mainHeadings: []            // optional, as for "webpage"
 }
 ```
 
@@ -253,6 +263,11 @@ Which actions go with which verdicts:
 | `RECOVERY_FEE` | strong | all | Offers to get back money you lost, for a fee. Not when it says there's no up-front fee. |
 | `SEXTORTION_THREAT` | strong | all | Threatens to send videos or photos to YOUR contacts, family, or friends unless you pay. |
 | `INSIDE_SCAM_EMAIL` | strong | link | The clicked link is inside an email whose result was `warn` with `GO_BACK` (`context.surroundingResult`). |
+| `UNKNOWN_STORE` | weak | payment | The person is about to pay on a website that isn't one of the known stores (`data/stores.js`). Not a scam sign: it's the reason for the MEDIUM threat level. |
+| `RISKY_PAYMENT_METHOD` | strong | payment | The checkout asks to be paid with gift cards, a wire transfer, crypto, or an app like Zelle ("we only accept gift cards", "pay via Bitcoin"). "Add a gift card" and "gift card or discount code" boxes don't count. |
+| `TOO_GOOD_PRICE` | weak | payment | Prices far too good to be true: 75%+ off, "everything must go", liquidation or closing-down sales. A soft sign. |
+
+When someone is about to **pay** (`source: "payment"`), these existing codes are found too, with their own words for a checkout: `KNOWN_THREAT`, `LOOKALIKE_DOMAIN` (compared with the known stores as well as the companies), `CREDENTIALS_SENT_ELSEWHERE` (not for a known payment processor such as Stripe or PayPal), `INSECURE_FORM` (the checkout page itself, or where its card form sends, is plain `http:`), `SIGN_IN_ON_FREE_HOSTING`, `NUMBER_ADDRESS`, `MISLEADING_URL`, `FAKE_SIGN_IN_PAGE`, `IMPERSONATED_SITE`, `RISKY_DOMAIN_ENDING` (also `.shop`, `.store`, `.sale`...), and `PRESSURE_TACTICS` (a checkout countdown such as "only 2 minutes left"; "only 3 left in stock" doesn't count). On a known store's own website only `KNOWN_THREAT` and `INSECURE_FORM` are checked: real stores have countdown deals and gift-card boxes too. The tiers are different when paying; see "The transaction check" below.
 
 "Tier" comes from `extension/core/risk-policy.js` and is not sent in the result. It decides the verdict:
 
@@ -262,6 +277,17 @@ Which actions go with which verdicts:
 | Any `strong` sign, or 5+ points including a `moderate` sign | `warn` | `GO_BACK`, or `DO_NOT_ENTER_INFO` on a page with a password or card box |
 | Anything else that counts (weak signs alone, however many) | `warn` | `VERIFY_INDEPENDENTLY` |
 | Nothing | `no_warning_signs` | `NONE` |
+
+### The transaction check (`source: "payment"`)
+
+When someone is about to pay, the tiers are different (`decide()` in `risk-policy.js`, `PAYMENT_STRONG`):
+
+| Evidence | Verdict | recommendedAction | Threat level (`checkPayment`) |
+|---|---|---|---|
+| A known store's own website, no warning signs | `no_warning_signs` | `NONE` | `low`: a small card ("This looks like a known store"). Never stops a click. |
+| A store we don't know (`UNKNOWN_STORE`), or one soft sign (odd ending, too-good price, countdown) | `warn` | `VERIFY_INDEPENDENTLY` | `medium`: the card with the reasons. Never stops a click. |
+| Any strong sign (`LOOKALIKE_DOMAIN`, `RISKY_PAYMENT_METHOD`, `CREDENTIALS_SENT_ELSEWHERE`, `INSECURE_FORM`, `SIGN_IN_ON_FREE_HOSTING`, `NUMBER_ADDRESS`, `MISLEADING_URL`, `FAKE_SIGN_IN_PAGE`, `IMPERSONATED_SITE`, an untrusted `KNOWN_THREAT`), or **two** soft signs together | `warn` | `GO_BACK`, or `DO_NOT_ENTER_INFO` for a card box | `high`: the click is held until the person chooses to go back or continue. |
+| `KNOWN_THREAT` from a trusted source | `block` | `GO_BACK` | `high`, with no way through. (Chrome blocks such a page before it loads anyway.) |
 
 On websites and around links, one scary phrase on its own doesn't count at all: it needs other evidence, or a second part of the scam story. A few findings are a two-part story by themselves (`CRYPTO_GIVEAWAY`, `JOB_FEE`, `OVERPAYMENT`, `JOB_DETAILS_REQUEST`, `RECOVERY_FEE`, `SEXTORTION_THREAT`: "send crypto" AND "get more back", a job AND a fee) and count on their own. A page that talks ABOUT scams still needs other evidence.
 
@@ -284,9 +310,10 @@ The screens (Person B) use four small helpers in `rules.js` built on `analyze()`
 | `checkWebpage(evidence)` | `page.js` | the page's result, with its ads judged too (section 1, `context.ads`) |
 | `checkLinkClick({ text, url, pageUrl, inAd, adText, insideFrame, surroundingResult })` | `content/click-guard.js`, `ui/warning.js` | the result, plus `host`: where the link really goes |
 | `checkEmail(evidence)` | `content/gmail.js` | the result, plus `links: [{ text, host, flags }]` for the panel's list of links |
+| `checkPayment(evidence)` | `content/payment-guard.js` | the result for `source: "payment"`, plus `threatLevel` (`"low"` \| `"medium"` \| `"high"` \| `"unknown"`), `store` (the known store's name, or `""`), and `host` |
 | `stopsPerson(result)` | all of them | `true` for `block`, or `warn` with `GO_BACK` / `DO_NOT_ENTER_INFO`: cancel the click, show the page card. `warn` + `VERIFY_INDEPENDENTLY` never interrupts. |
 
-The extra fields (`host`, `links`) are for the screens; the rest is exactly section 2.
+The extra fields (`host`, `links`, `threatLevel`, `store`) are for the screens; the rest is exactly section 2.
 
 It must return synchronously. A click has to be held or let through in the same moment it happens. If the guard had to wait for a reply from another part of the extension, it couldn't stop the click without breaking every normal link.
 

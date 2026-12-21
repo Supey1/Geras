@@ -22,6 +22,8 @@
 //                           -> result + host (where it really goes)
 //   checkEmail(evidence)    an email from content/gmail-adapter.js
 //                           -> result + links [{ text, host, flags }]
+//   checkPayment(evidence)  someone is about to pay (content/payment-guard.js)
+//                           -> result + threatLevel ('low' | 'medium' | 'high' | 'unknown'), store, host
 //   stopsPerson(result)     should the screen stop the person (block, GO_BACK, DO_NOT_ENTER_INFO)?
 //                           "warn" + VERIFY_INDEPENDENTLY never interrupts.
 //
@@ -208,7 +210,28 @@ function checkEmail(evidence, options) {
   return { ...result, links };
 }
 
+// The transaction check: someone is about to pay on a page (content/payment-guard.js).
+// evidence = the page scanner's evidence with source 'payment' and context { trigger, buttonText }.
+// Returns the contract result plus, for the screen:
+//   threatLevel  'low'      a known store's own website, no warning signs (no_warning_signs): never stops a click
+//                'medium'   a store we don't know, or one soft sign (warn + VERIFY_INDEPENDENTLY): shown, never stops
+//                'high'     a clear scam sign, or two soft signs (warn + GO_BACK / DO_NOT_ENTER_INFO, or block): stops
+//                'unknown'  couldn't check (unknown): show nothing, never stop
+//   store        the known store's name ('' if none), host  the page's website
+function checkPayment(evidence, options) {
+  const e = evidence && typeof evidence === 'object' ? { ...evidence, source: 'payment' } : null;
+  const result = analyze(e, options);
+  const parsed = GranblockCore.urlNormalizer.parseUrl(e && typeof e.pageUrl === 'string' ? e.pageUrl : '');
+  const host = parsed.ok && parsed.isWeb ? parsed.host : '';
+  const known = host ? GranblockCore.paymentRules.knownStoreFor(parsed.hostname) : null;
+  let threatLevel = 'unknown';
+  if (stopsPerson(result)) threatLevel = 'high';
+  else if (result.verdict === 'warn') threatLevel = 'medium';
+  else if (result.verdict === 'no_warning_signs') threatLevel = known ? 'low' : 'medium';
+  return { ...result, threatLevel, store: known ? known.label : '', host };
+}
+
 // Lets the tests load this file with Node. Chrome ignores this.
 if (typeof module !== 'undefined') {
-  module.exports = { analyze, whenToLookUp, checkWebpage, checkLinkClick, checkEmail, stopsPerson, analyzeEmail, analyzeLink, analyzePage };
+  module.exports = { analyze, whenToLookUp, checkWebpage, checkLinkClick, checkEmail, checkPayment, stopsPerson, analyzeEmail, analyzeLink, analyzePage };
 }

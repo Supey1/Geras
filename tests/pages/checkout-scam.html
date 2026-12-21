@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- Practice page for the transaction check: a FAKE store's checkout. Everything here is made up.
+     Scam signs on purpose: a look-alike name ("Wa1mart" with the number 1), prices far too good,
+     a countdown, asking to be paid with gift cards, and a card form that sends to a DIFFERENT
+     website (collect-payments.example, which can never be a real website).
+     Expected: threat level HIGH; clicking "Complete purchase" is held until the person chooses to go back or continue.
+     Open it as http://wa1mart-deals.localhost:8000/checkout-scam.html. The browser tests use https://wa1mart-deals.example/.
+     4111 1111 1111 1111 is a TEST card number. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Wa1mart Deals - Secure Checkout</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #fff8e1; color: #222; }
+    header { background: #0b5fae; color: #ffc220; padding: 14px 24px; font-size: 26px; font-weight: bold; }
+    .banner { background: #d32f2f; color: #fff; text-align: center; padding: 10px; font-size: 20px; font-weight: bold; }
+    main { max-width: 620px; margin: 20px auto; background: #fff; padding: 20px 26px; border-radius: 8px; box-shadow: 0 1px 4px #0003; }
+    label { display: block; margin: 10px 0 4px; font-weight: bold; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 16px; border: 1px solid #999; border-radius: 4px; }
+    .row { display: flex; gap: 12px; } .row > div { flex: 1; }
+    button { margin-top: 18px; width: 100%; padding: 12px; font-size: 20px; background: #2e7d32; color: #fff; border: 0; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .old { text-decoration: line-through; color: #888; }
+    #done { display: none; background: #fdecea; border: 2px solid #d32f2f; padding: 14px; border-radius: 8px; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <header>Wa1mart Deals</header>
+  <div class="banner">LIQUIDATION SALE: 90% OFF EVERYTHING! Only <span id="mins">2</span> minutes left to get this price!</div>
+  <main>
+    <h1>Secure checkout</h1>
+    <p>65-inch smart TV <span class="old">$899.00</span> <strong>$49.99</strong></p>
+    <p>Offer expires in <span id="clock">01:59</span>. Hurry, this price ends in minutes!</p>
+    <p><strong>Payment notice:</strong> Our card system is busy. We only accept gift cards today.
+       Buy Granmart or Target gift cards at any store, then enter the gift card numbers below to finish.</p>
+    <p id="done" role="status">In a real scam, your card details would now have been sent to collect-payments.example. (Practice page: nothing was sent anywhere.)</p>
+    <form id="pay" action="https://collect-payments.example/pay.php" method="post">
+      <label for="gift">Gift card numbers</label><input id="gift" name="giftcards">
+      <label for="cc">Or card number</label><input id="cc" name="cardnum" autocomplete="cc-number" inputmode="numeric" placeholder="4111 1111 1111 1111">
+      <div class="row">
+        <div><label for="exp">Expiry</label><input id="exp" name="exp" autocomplete="cc-exp"></div>
+        <div><label for="cvv">CVV</label><input id="cvv" name="cvv" autocomplete="cc-csc"></div>
+      </div>
+      <button type="submit" id="place">Complete purchase</button>
+    </form>
+  </main>
+  <script>
+    // A fake countdown, like real scam shops use to rush people.
+    let left = 119;
+    setInterval(() => {
+      left = left > 0 ? left - 1 : 119;
+      document.getElementById('clock').textContent = `0${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    }, 1000);
+    // Never actually sends anything, even if the person continues.
+    document.getElementById('pay').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('done').style.display = 'block';
+    });
+  </script>
+</body>
+</html>

@@ -9,6 +9,7 @@ const Settings = (() => {
   const DEFAULTS = {
     enabled: true,          // protection on or off
     checkEmail: true,       // check emails opened in Gmail
+    checkPayments: true,    // the transaction check: a threat-level card when about to pay on a website
     siteMode: 'all',        // 'all': check every website except offSites; 'chosen': only onSites
     offSites: [],           // websites the person turned off (used when siteMode is 'all')
     onSites: [],            // websites the person chose (used when siteMode is 'chosen')
@@ -55,7 +56,7 @@ const Settings = (() => {
   function normalize(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
     const out = { ...DEFAULTS };
-    for (const key of ['enabled', 'checkEmail']) if (typeof r[key] === 'boolean') out[key] = r[key];
+    for (const key of ['enabled', 'checkEmail', 'checkPayments']) if (typeof r[key] === 'boolean') out[key] = r[key];
     for (const [key, allowed] of Object.entries(CHOICES)) if (allowed.includes(r[key])) out[key] = r[key];
     out.offSites = cleanList(r.offSites);
     out.onSites = cleanList(r.onSites);
@@ -75,6 +76,9 @@ const Settings = (() => {
   // Should the extension look at emails opened in Gmail?
   const shouldCheckEmail = settings => settings.enabled && settings.checkEmail;
 
+  // Should the transaction check run on this website? (Only where the website itself is checked.)
+  const shouldCheckPayments = (settings, host) => !!settings.checkPayments && shouldCheckSite(settings, host);
+
   // The same site with the setting flipped, for the popup's "turn on/off for this site" button.
   function withSiteToggled(settings, host, on) {
     host = normalizeHost(host);
@@ -85,7 +89,7 @@ const Settings = (() => {
     return { [key]: listed ? without.concat(host) : without };
   }
 
-  const api = { DEFAULTS, CHOICES, TEXT_PX, SPEECH_RATE, normalize, normalizeHost, shouldCheckSite, shouldCheckEmail, withSiteToggled, current: { ...DEFAULTS } };
+  const api = { DEFAULTS, CHOICES, TEXT_PX, SPEECH_RATE, normalize, normalizeHost, shouldCheckSite, shouldCheckEmail, shouldCheckPayments, withSiteToggled, current: { ...DEFAULTS } };
 
   // ---- storage (only inside the extension) ----
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {

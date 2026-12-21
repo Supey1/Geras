@@ -264,6 +264,18 @@ const PageScanner = (() => {
     };
   }
 
+  // The whole page's evidence right now, once, without watching for changes. Used by the
+  // transaction check (content/payment-guard.js) at the moment someone is about to pay.
+  // Same limits and the same privacy rule: no typed value is ever read.
+  function snapshot(overrides = {}) {
+    const limits = { ...DEFAULT_LIMITS, ...overrides };
+    const adInfo = collectAds([document.documentElement], limits, new Set());
+    const { text, truncated: textTruncated } = collectText(document.body || document.documentElement, limits, adInfo.containers);
+    const { links, truncated: linksTruncated } = collectLinks([document.documentElement], limits, new Set());
+    const forms = collectForms([document.documentElement], limits, new Set());
+    return makeEvidence('initial', text, links, forms, { text: textTruncated, links: linksTruncated }, adInfo);
+  }
+
   // ---------- the scanner ----------
 
   // options = { onEvidence(evidence), onError(error), limits: {...overrides} }
@@ -377,7 +389,7 @@ const PageScanner = (() => {
     };
   }
 
-  return { start, merge, DEFAULT_LIMITS };
+  return { start, merge, snapshot, isPaymentField, DEFAULT_LIMITS };
 })();
 
 // Lets tests load this file with Node. Chrome ignores this.

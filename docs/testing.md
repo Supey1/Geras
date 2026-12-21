@@ -22,6 +22,7 @@ Without `npm`, run any file directly, for example `node tests/metrics.js`. If Pl
 | Real browser, one feature each | `tests/browser/blocking`, `scanner`, `click-guard`, `ads`, `gmail-adapter`, `settings` | The real extension loaded into Chromium (`blocking`: known dangerous websites, a fresh install without website access, a browser restart) |
 | Real browser, systematic | `tests/browser/systematic.test.js` | One group per practice page, plus frames, new tabs, keyboard, dynamic content, limits |
 | Click protection metric | `tests/browser/click-matrix.test.js` | Every risky-click scenario: was navigation really stopped? |
+| Transaction check | `tests/payment.test.js`, `tests/browser/payment.test.js` | Node: every threat level, every scam sign on its own and soft signs together, the three demo checkouts, the known-dangerous list, malformed input, and that a typed value can never appear in a result. Browser: a known store gets LOW and never holds the click; an unknown shop gets MEDIUM with reasons; the scam checkout gets HIGH and holds the click until "Go back to safety" or "Continue anyway"; clicking into a card box; ordinary buttons do nothing; the "Check payments" setting; and a test card number typed into every box never reaches the extension's storage, its messages (including a false-alarm report), or any request. |
 | Performance | `tests/browser/performance.test.js` | Time and main-thread blocking on a huge, constantly changing page |
 
 ## Practice pages (`tests/pages/`, and `tests/fake-gmail.html`)
@@ -38,8 +39,18 @@ All addresses are made-up `.example` names; the browser tests answer them locall
 | `fake-legitimate.html` | False positives: scary words, real brand links, ordinary ads, a normal login |
 | `fake-iframes.html` | Same-origin and cross-origin frames |
 | `ads.html`, `click-guard.html`, `fake-login.html`, … | The advertisement matrix and earlier click-guard scenarios |
+| `checkout-known-store.html` | Transaction check, **LOW**: a checkout at "Granmart", a made-up store listed as a stand-in for a big store (`data/stores.js`, `DEMO_STORES`). Calm corner card; the order goes through. |
+| `checkout-unknown-shop.html` | Transaction check, **MEDIUM**: an honest-looking small quilt shop that isn't a known store. Card with reasons; the order still goes through. |
+| `checkout-scam.html` | Transaction check, **HIGH**: "Wa1mart Deals", with a look-alike name, 90% off, a countdown, "we only accept gift cards", and a card form that sends to `collect-payments.example`. The click is held. |
 
-The browser tests serve pages over `https://pages.example/` because a plain-`http` page is itself a warning sign for password and card forms. Some tests also open the page over plain `http` to check that.
+The browser tests serve pages over `https://pages.example/` because a plain-`http` page is itself a warning sign for password and card forms. Some tests also open the page over plain `http` to check that. The three checkouts are served on their own store addresses instead: `https://granmart.example/`, `https://cozy-quilts.example/`, and `https://wa1mart-deals.example/`.
+
+**The checkouts by hand, and for the demo video.** Run `python -m http.server 8000` inside `tests/pages`, load the extension, and open the three pages on the store addresses below. Chrome sends any `*.localhost` address to your own computer, with no setup, and treats it as secure, like `localhost`:
+- `http://granmart.localhost:8000/checkout-known-store.html` (LOW)
+- `http://cozy-quilts.localhost:8000/checkout-unknown-shop.html` (MEDIUM)
+- `http://wa1mart-deals.localhost:8000/checkout-scam.html` (HIGH)
+
+Opened as `http://localhost:8000/...` instead, every page is just "a store we don't know". All three pages use made-up stores and the test card number 4111 1111 1111 1111, and none of them sends anything anywhere, even when the person continues.
 
 ## The metrics
 
@@ -70,6 +81,8 @@ These are tested as *not stopped*, so the project does not claim more than is tr
 | A link clicked inside any frame | The ad inside a same-origin ad frame is still read and reported |
 | A cross-origin frame (the usual ad-network case) | Counted as unreadable, never guessed at |
 | An ad with no recognizable marker, in shadow DOM, or drawn as an image | Page-level and link checks only |
+
+The transaction check has its own limits (not asserted as tests, listed in the README's Known limits): a payment that a website's own script takes without a click on a "pay" button, card boxes inside another website's frame (the usual card-processor case), and how new a website is (that needs an online lookup, and nothing leaves the computer).
 
 ## Checks that cannot be automated here
 

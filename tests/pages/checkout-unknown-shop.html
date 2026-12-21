@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- Practice page for the transaction check: a checkout at a small shop we DON'T know.
+     "Cozy Corner Quilts" is made up and honest-looking: no scam signs, just not a big, well-known store.
+     Expected: threat level MEDIUM ("Check this store before you pay") with plain reasons; the order still
+     goes through. Open it as http://cozy-quilts.localhost:8000/checkout-unknown-shop.html.
+     The browser tests use https://cozy-quilts.example/. All data is fictional; 4111 1111 1111 1111 is a TEST card number. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cozy Corner Quilts - Checkout</title>
+  <style>
+    body { font-family: Georgia, serif; margin: 0; background: #fbf6ee; color: #3a2e22; }
+    header { background: #8a5a44; color: #fff; padding: 14px 24px; font-size: 26px; }
+    main { max-width: 620px; margin: 24px auto; background: #fff; padding: 20px 26px; border-radius: 8px; box-shadow: 0 1px 4px #0002; }
+    label { display: block; margin: 10px 0 4px; }
+    input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 16px; border: 1px solid #b9a08a; border-radius: 4px; }
+    .row { display: flex; gap: 12px; } .row > div { flex: 1; }
+    button { margin-top: 18px; padding: 12px 30px; font-size: 18px; background: #8a5a44; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    #done { display: none; background: #e3f6e8; border: 2px solid #2b8a3e; padding: 14px; border-radius: 8px; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <header>Cozy Corner Quilts</header>
+  <main>
+    <h1>Your order</h1>
+    <p>Handmade lap quilt, blue and cream: $68.00. Shipping: $7.50. <strong>Total: $75.50</strong></p>
+    <p>We are a family quilting shop. Every quilt ships within two weeks.</p>
+    <p id="done" role="status">Thank you! Order placed (practice page). Nothing was charged and nothing was sent anywhere.</p>
+    <form id="pay" action="/order" method="post">
+      <label for="name">Name on card</label><input id="name" name="ccname" autocomplete="cc-name">
+      <label for="cc">Card number</label><input id="cc" name="card_number" autocomplete="cc-number" inputmode="numeric" placeholder="4111 1111 1111 1111">
+      <div class="row">
+        <div><label for="exp">Expiry</label><input id="exp" name="expiry" autocomplete="cc-exp" placeholder="MM/YY"></div>
+        <div><label for="cvc">CVC</label><input id="cvc" name="cvc" autocomplete="cc-csc" placeholder="123"></div>
+      </div>
+      <button type="submit" id="place">Pay now</button>
+    </form>
+  </main>
+  <script>
+    document.getElementById('pay').addEventListener('submit', e => {
+      e.preventDefault();
+      document.getElementById('done').style.display = 'block';
+    });
+  </script>
+</body>
+</html>

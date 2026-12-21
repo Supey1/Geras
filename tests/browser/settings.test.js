@@ -205,7 +205,22 @@ test('read aloud "off" hides the Read to me button; the default shows it', async
 });
 
 // The warning page runs in the page's own world, so the test can watch it speak.
-const SPY = () => { window.__spoken = []; const speak = SpeechSynthesis.prototype.speak; SpeechSynthesis.prototype.speak = function (u) { window.__spoken.push({ text: u.text, rate: u.rate }); return speak.call(this, u); }; };
+// Records what is read aloud. Extension pages read with Chrome's extension speech (chrome.tts) and fall back to the
+// browser's (speechSynthesis) only when that fails, which depends on the computer's voices; so listen to both, and count
+// a fallback of the same words once.
+const SPY = () => {
+  window.__spoken = [];
+  const record = (text, rate) => {
+    const last = window.__spoken[window.__spoken.length - 1];
+    if (!last || last.text !== text) window.__spoken.push({ text, rate });
+  };
+  const speak = SpeechSynthesis.prototype.speak;
+  SpeechSynthesis.prototype.speak = function (u) { record(u.text, u.rate); return speak.call(this, u); };
+  if (window.chrome && chrome.tts && typeof chrome.tts.speak === 'function') {
+    const tts = chrome.tts.speak.bind(chrome.tts);
+    chrome.tts.speak = (text, options, ...rest) => { record(text, options && options.rate); return tts(text, options, ...rest); };
+  }
+};
 
 test('read aloud "auto" speaks the warning on its own at the chosen speed; "button" does not', async env => {
   await env.context.addInitScript(SPY);
