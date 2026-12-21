@@ -154,7 +154,8 @@ const EmailAntiScamPanel = (() => {
     shadow.addEventListener('keydown', e => { if (e.key === 'Escape') done(options.modal ? options.onBack : null)(); });
     document.documentElement.append(host);
     // A corner card does not take focus from the page; a covering card must.
-    if (options.modal) primary.focus();
+    // ...without scrolling a tall card down to the button: the person must see the headline first.
+    if (options.modal) { primary.focus({ preventScroll: true }); card.scrollTop = 0; }
     // Reading out loud on its own is the person's choice, and only for warnings.
     if (prefs.readAloud === 'auto' && (model.verdict === 'warn' || model.verdict === 'block')) startReading();
     // A calm corner card can close itself, unless the person is using it (focus or pointer inside).
