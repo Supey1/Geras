@@ -106,14 +106,20 @@ const EmailAntiScamPanel = (() => {
   //   destination: text shown above the reasons (optional),
   //   modal: true to cover the page, false for a card in the corner,
   //   onBack, onContinue (shown only for "warn"), onReport (optional),
-  //   where: 'email' in the Gmail panel (email advice instead of "close this page")
+  //   where: 'email' in the Gmail panel (email advice instead of "close this page"),
+  //   payment: { level, store, host } from checkPayment(): the transaction check's threat-level wording,
+  //   autoCloseMs: close a corner card on its own after this long (the calm LOW card)
   // }
+  let autoClose = null;
   function showWarning(options) {
     close();
     removeChip();
+    clearTimeout(autoClose);
     lastOptions = options;
     previousFocus = document.activeElement;
-    const model = Explain.describe(options.result, 3, options.where);
+    const model = options.payment
+      ? Explain.describe(options.result, 3, 'payment', options.payment)
+      : Explain.describe(options.result, 3, options.where);
     const done = fn => () => { close(); if (options.leaveChip) showChip(model); if (fn) fn(); };
 
     const prefs = Settings.current;
@@ -151,6 +157,14 @@ const EmailAntiScamPanel = (() => {
     if (options.modal) primary.focus();
     // Reading out loud on its own is the person's choice, and only for warnings.
     if (prefs.readAloud === 'auto' && (model.verdict === 'warn' || model.verdict === 'block')) startReading();
+    // A calm corner card can close itself, unless the person is using it (focus or pointer inside).
+    if (options.autoCloseMs && !options.modal) {
+      const mine = host;
+      let busy = false;
+      mine.addEventListener('pointerenter', () => { busy = true; });
+      mine.addEventListener('focusin', () => { busy = true; });
+      autoClose = setTimeout(() => { if (host === mine && !busy) close(); }, options.autoCloseMs);
+    }
   }
 
   return { showWarning, close };

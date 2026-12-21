@@ -22,8 +22,8 @@
 
   // The scam checks (Person A), in this order.
   const ENGINE = [
-    'data/threat-list.js', 'data/addresses.js', 'data/companies.js', 'data/services.js', 'data/people.js',
-    'core/url-normalizer.js', 'core/domain-rules.js', 'core/url-rules.js', 'core/text-rules.js',
+    'data/threat-list.js', 'data/addresses.js', 'data/companies.js', 'data/services.js', 'data/people.js', 'data/stores.js',
+    'core/url-normalizer.js', 'core/domain-rules.js', 'core/url-rules.js', 'core/payment-rules.js', 'core/text-rules.js',
     'core/risk-policy.js', 'core/explanations.js', 'core/analyzer.js', 'rules.js', 'threat-sync.js',
   ];
   // Everywhere, in every frame (ads often load in their own frame): the engine,
@@ -33,8 +33,9 @@
     'settings.js', 'speech.js', 'panel-styles.js', 'ui/explain.js', 'ui/warning-view.js', 'panel.js',
     'content/ad-signals.js', 'content/click-guard.js',
   ];
-  // Ordinary websites, main page only: the page scanner and its glue.
-  const PAGE = ['content/page-scanner.js', 'page.js'];
+  // Ordinary websites, main page only: the page scanner and its glue, and the transaction check
+  // (it needs the scanner, so it can't run in Gmail or in frames).
+  const PAGE = ['content/page-scanner.js', 'page.js', 'content/payment-guard.js'];
   // Gmail: reads the open email.
   const GMAIL_READER = ['content/gmail-adapter.js', 'content/gmail.js'];
 

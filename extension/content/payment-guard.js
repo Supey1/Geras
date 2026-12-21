@@ -1,0 +1,141 @@
+// payment-guard.js: the transaction check, in the page. Runs on ordinary websites (not Gmail), main page only.
+//
+// It notices the moment someone is about to PAY:
+//   - a click on a button such as "Place order", "Pay now", "Buy now", "Complete purchase"
+//   - submitting a form that has a card box (Enter in a card box counts too)
+//   - the first time on a page they click into a card box ("entering card details")
+// and every time, shows the warning card with a threat level:
+//   LOW     a known store (no_warning_signs): a small, calm card. It NEVER stops the click.
+//   MEDIUM  a store we don't know (warn + VERIFY_INDEPENDENTLY): a card with the reasons. Doesn't stop the click.
+//   HIGH    scam signs (warn + GO_BACK / DO_NOT_ENTER_INFO, or block): the click is held, and a covering
+//           card asks the person to go back or, if they choose, continue.
+// Which level it is comes from the engine (checkPayment in rules.js, core/payment-rules.js). This
+// file decides nothing about scams; it only collects evidence and shows what comes back.
+//
+// Privacy: it never reads what anyone typed. Card boxes are recognized by their kind and name
+// only (PageScanner.isPaymentField), never their value; a button's label is its own words.
+// Nothing here is saved or sent anywhere.
+//
+// Limits: a page's own script can take payment without a click we can see (for example a
+// "Buy with one click" handled entirely by the website), and card boxes inside another website's
+// frame (most card processors) can't be seen. The "Place order" button on the page itself still is.
+
+(() => {
+  'use strict';
+
+  // Words on buttons that mean "pay now". Matched on the button's own label only.
+  const PAY_WORDS = /\b(place (your |my )?order|pay now|pay (securely|today)|pay \$?\s?\d[\d,.]*|buy (it )?now|complete (your |my )?(purchase|order|payment|checkout)|submit (your )?(payment|order)|confirm (and pay|(your )?(order|purchase|payment))|make (a )?payment|send payment|proceed to payment|checkout now|finish (order|purchase)|pay with card)\b/i;
+  const MAX_LABEL = 80;
+
+  let fieldWarned = false;   // the card-box card shows once per page
+  let passing = null;        // the one click or submit the person chose to continue with
+
+  const label = el => {
+    const text = el.localName === 'input' ? (el.value || el.getAttribute('aria-label') || '') : (el.getAttribute('aria-label') || el.textContent || '');
+    return text.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
+  };
+
+  // The button (or button-like link) a click is on, if it is a "pay now" button.
+  function payButton(event) {
+    for (const node of event.composedPath()) {
+      if (!node || node.nodeType !== Node.ELEMENT_NODE) continue;
+      if (node.id === 'email-anti-scam-warning') return null; // our own card
+      const isButton = node.localName === 'button' || node.getAttribute('role') === 'button' || node.localName === 'a' ||
+        (node.localName === 'input' && /^(submit|button|image)$/i.test(node.type));
+      if (!isButton) continue;
+      const words = label(node);
+      return PAY_WORDS.test(words) ? { el: node, words } : null;
+    }
+    return null;
+  }
+
+  const hasPaymentField = root => !!root && [...root.querySelectorAll('input')].some(PageScanner.isPaymentField);
+  const active = () => Settings.shouldCheckPayments(Settings.current, location.hostname);
+
+  function evidenceFor(trigger, buttonText) {
+    const page = PageScanner.snapshot();
+    return { ...page, source: 'payment', context: { trigger, buttonText: buttonText || '' } };
+  }
+
+  function leave() {
+    if (history.length > 1) history.back(); else location.replace('about:blank');
+  }
+
+  function report(result) {
+    try {
+      chrome.runtime.sendMessage({
+        type: 'REPORT_FALSE_ALARM',
+        report: { host: location.hostname, verdict: result.verdict, reasons: result.reasons.slice(0, 5).map(r => r.explanation), source: 'payment-check' },
+      }).catch(() => {});
+    } catch (e) { /* outside the extension: nowhere to save it */ }
+  }
+
+  // Shows the card for this payment moment. Returns true if the moment must be held.
+  //   resume()  carries on with what the person was doing, if they choose to continue
+  function check(trigger, buttonText, resume) {
+    const result = checkPayment(evidenceFor(trigger, buttonText));
+    if (result.threatLevel === 'unknown') return false; // couldn't check: never get in the way
+    const hold = stopsPerson(result);
+    EmailAntiScamPanel.showWarning({
+      result,
+      payment: { level: result.threatLevel, store: result.store, host: result.host },
+      modal: hold,
+      autoCloseMs: result.threatLevel === 'low' ? 12000 : 0,
+      primaryLabel: hold ? 'Go back to safety' : 'OK',
+      onBack: hold ? leave : null,
+      onContinue: hold && result.verdict === 'warn' ? resume : null,
+      onReport: result.verdict === 'no_warning_signs' ? null : () => report(result),
+    });
+    return hold;
+  }
+
+  // A form submit right after a pay click is the same payment moment: one card is enough.
+  function letFormThrough(button) {
+    passing = button.form || button.closest('form') || null;
+    setTimeout(() => { if (passing && passing.localName === 'form') passing = null; }, 0);
+  }
+
+  function onClick(event) {
+    if (!active()) return;
+    if (event.type === 'auxclick' && event.button !== 1) return;
+    const button = payButton(event);
+    if (!button) return;
+    // The person chose "Continue anyway": this is our own replay of their click.
+    if (passing === button.el) { letFormThrough(button.el); return; }
+    if (!event.isTrusted) return; // a page's own a.click() is not the person paying
+    const hold = check('button', button.words, () => {
+      passing = button.el;
+      button.el.click();
+    });
+    if (hold) { event.preventDefault(); event.stopImmediatePropagation(); return; }
+    letFormThrough(button.el);
+  }
+
+  function onSubmit(event) {
+    const form = event.target;
+    if (!active() || !form || form.localName !== 'form') return;
+    if (passing === form) { passing = null; return; }
+    if (!hasPaymentField(form)) return;
+    const submitter = event.submitter || null;
+    const hold = check('submit', submitter ? label(submitter) : '', () => {
+      passing = form;
+      if (typeof form.requestSubmit === 'function') form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+      else form.submit();
+    });
+    if (hold) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }
+
+  function onFocus(event) {
+    if (fieldWarned || !event.isTrusted || !active()) return;
+    const field = event.composedPath()[0];
+    if (!field || field.localName !== 'input' || !PageScanner.isPaymentField(field)) return;
+    fieldWarned = true;
+    const hold = check('payment_field', '', () => field.focus());
+    if (hold) field.blur();
+  }
+
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('auxclick', onClick, true);
+  document.addEventListener('submit', onSubmit, true);
+  document.addEventListener('focusin', onFocus, true);
+})();
