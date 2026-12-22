@@ -15,14 +15,14 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
   if (typeof require !== 'undefined' && !core.urlNormalizer) require('./url-normalizer.js');
   if (typeof require !== 'undefined' && !core.domainRules) require('./domain-rules.js');
   const { parseUrl, isSameOrSubdomain, sameSite, findDomainInText, embeddedUrls, isFreeHosting } = core.urlNormalizer;
   const { BRANDS } = core.domainRules;
 
-  if (typeof require !== 'undefined' && !(globalThis.GranblockData && globalThis.GranblockData.addresses)) require('../data/addresses.js');
-  const { SHORTENERS, RISKY_ENDINGS } = globalThis.GranblockData.addresses; // DATA: extension/data/addresses.js
+  if (typeof require !== 'undefined' && !(globalThis.GerasData && globalThis.GerasData.addresses)) require('../data/addresses.js');
+  const { SHORTENERS, RISKY_ENDINGS } = globalThis.GerasData.addresses; // DATA: extension/data/addresses.js
 
   // Words that mean "sign in" or "pay", in a link's text or address.
   const SIGN_IN_TEXT = /\b(sign ?in|log ?in|log ?on|verify|confirm|unlock|update (your )?(account|payment|billing|card|details))\b/i;

@@ -7,7 +7,7 @@
 
 (function () {
   'use strict';
-  const data = globalThis.GranblockData = globalThis.GranblockData || {};
+  const data = globalThis.GerasData = globalThis.GerasData || {};
 
   // Website endings with more than one part, where everything just in front
   // belongs to a different owner: "bbc.co.uk" and "evil.co.uk" are unrelated.

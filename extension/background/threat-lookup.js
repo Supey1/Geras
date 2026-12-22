@@ -22,8 +22,8 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
-  const bg = globalThis.GranblockBackground = globalThis.GranblockBackground || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
+  const bg = globalThis.GerasBackground = globalThis.GerasBackground || {};
   if (typeof require !== 'undefined' && !core.urlNormalizer) require('../core/url-normalizer.js');
   if (typeof require !== 'undefined' && !core.urlRules) require('../core/url-rules.js');
   if (typeof require !== 'undefined' && !bg.safeBrowsing) require('./safe-browsing.js');

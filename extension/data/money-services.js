@@ -15,7 +15,7 @@
 
 (function () {
   'use strict';
-  const data = globalThis.GranblockData = globalThis.GranblockData || {};
+  const data = globalThis.GerasData = globalThis.GerasData || {};
 
   const MONEY_SERVICES = [
     { label: 'Chase', kind: 'bank', domains: ['chase.com'] },
@@ -48,7 +48,7 @@
     { label: 'Crypto.com', kind: 'crypto', domains: ['crypto.com'] },
 
     // Fictional, for the practice page and the browser tests (tests/pages/send-money.html).
-    { label: 'First Granblock Bank', kind: 'bank', domains: ['first-granblock-bank.localhost', 'first-granblock-bank.example'], demo: true },
+    { label: 'First Geras Bank', kind: 'bank', domains: ['first-geras-bank.localhost', 'first-geras-bank.example'], demo: true },
   ];
 
   data.moneyServices = { MONEY_SERVICES };

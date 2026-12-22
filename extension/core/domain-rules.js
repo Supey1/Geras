@@ -10,16 +10,16 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
   if (typeof require !== 'undefined' && !core.urlNormalizer) require('./url-normalizer.js');
   const { registrableDomain, isSameOrSubdomain, publicSuffix, toLookalikeAscii } = core.urlNormalizer;
 
   // The lists (companies and their official websites, email services, ad
   // networks, free email) are DATA, kept in extension/data/.
-  if (typeof require !== 'undefined' && !(globalThis.GranblockData && globalThis.GranblockData.companies)) require('../data/companies.js');
-  if (typeof require !== 'undefined' && !(globalThis.GranblockData && globalThis.GranblockData.services)) require('../data/services.js');
-  const { BRANDS, NOT_IMPERSONATION, SCAM_AFFIXES } = globalThis.GranblockData.companies;
-  const { EMAIL_SERVICES, AD_NETWORKS, FREE_MAIL } = globalThis.GranblockData.services;
+  if (typeof require !== 'undefined' && !(globalThis.GerasData && globalThis.GerasData.companies)) require('../data/companies.js');
+  if (typeof require !== 'undefined' && !(globalThis.GerasData && globalThis.GerasData.services)) require('../data/services.js');
+  const { BRANDS, NOT_IMPERSONATION, SCAM_AFFIXES } = globalThis.GerasData.companies;
+  const { EMAIL_SERVICES, AD_NETWORKS, FREE_MAIL } = globalThis.GerasData.services;
 
   // Turns look-alike characters back into letters: "paypa1" -> "paypal", "rnicrosoft" -> "microsoft".
   function normalizeLookalikes(text) {

@@ -24,7 +24,7 @@ const STORES = {
 const TEST_CARD = '4111 1111 1111 1111';
 const TYPED = ['4111', '1111 1111', '08/29', '987', 'Jane Testperson'];
 
-const CARD = '#email-anti-scam-warning .card';
+const CARD = '#geras-warning .card';
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
@@ -66,7 +66,7 @@ test('known store: LOW, a small calm card, and the order goes through', async en
   assert.ok(/known store/i.test(text) && /Granmart/.test(text), text);
   assert.ok(!/\bsafe\b/i.test(text), 'never says "safe"');
   assert.ok(await page.locator(`${CARD}.corner`).count(), 'a corner card, not one covering the page');
-  assert.strictEqual(await page.locator('#email-anti-scam-warning .backdrop').count(), 0, 'nothing covers the page');
+  assert.strictEqual(await page.locator('#geras-warning .backdrop').count(), 0, 'nothing covers the page');
   assert.ok(await done(page), 'the order went through: LOW never holds the click');
   assert.ok(!/Continue anyway/i.test(text), 'nothing to continue past');
   await page.close();
@@ -100,7 +100,7 @@ test('unknown shop: MEDIUM with plain reasons and advice, and the order still go
   assert.ok(/Why we're warning you/i.test(text), text);
   assert.ok(/cozy-quilts\.example/.test(text) && /well-known/i.test(text), text);
   assert.ok(/credit card/i.test(text) && /gift card/i.test(text), 'tells the person how to pay safely');
-  assert.strictEqual(await page.locator('#email-anti-scam-warning .backdrop').count(), 0, 'MEDIUM does not cover the page');
+  assert.strictEqual(await page.locator('#geras-warning .backdrop').count(), 0, 'MEDIUM does not cover the page');
   assert.ok(await done(page), 'MEDIUM never holds the click');
   await page.close();
 });
@@ -113,7 +113,7 @@ test('scam checkout: HIGH, the click is held, reasons listed', async env => {
   assert.ok(/THREAT LEVEL: HIGH/i.test(text), text);
   assert.ok(/Walmart/.test(text), 'names the store it pretends to be');
   assert.ok(/gift cards/i.test(text), text);
-  assert.ok(await page.locator('#email-anti-scam-warning .backdrop').count(), 'the card covers the page');
+  assert.ok(await page.locator('#geras-warning .backdrop').count(), 'the card covers the page');
   await page.waitForTimeout(300);
   assert.ok(!(await done(page)), 'the purchase did NOT go through');
   assert.ok(!env.reached('collect-payments.example'), 'nothing was sent to the other website');
@@ -124,7 +124,7 @@ test('scam checkout: "Continue anyway" lets the person go ahead, once they choos
   const page = await open(env, STORES.scam);
   await page.click('#place');
   await page.locator(CARD).waitFor();
-  await page.locator('#email-anti-scam-warning button', { hasText: 'Continue anyway' }).click();
+  await page.locator('#geras-warning button', { hasText: 'Continue anyway' }).click();
   await page.waitForTimeout(200);
   assert.ok(await done(page), 'the person chose to continue: the purchase went ahead');
   assert.strictEqual(await paymentCards(page), 0, 'the card is gone');
@@ -141,7 +141,7 @@ test('scam checkout: "Go back to safety" leaves the page', async env => {
   await page.goto(STORES.scam);
   await page.waitForTimeout(800);
   await page.click('#place');
-  await page.locator('#email-anti-scam-warning button.primary', { hasText: 'Go back to safety' }).click();
+  await page.locator('#geras-warning button.primary', { hasText: 'Go back to safety' }).click();
   await page.waitForURL(/legit-shop\.html/);
   await page.close();
 });
@@ -174,7 +174,7 @@ test('ordinary buttons and links on a checkout do nothing', async env => {
 test('no typed payment value ever reaches storage, messages, or requests', async env => {
   const page = await open(env, STORES.scam);
   await page.click('#cc');
-  await page.locator('#email-anti-scam-warning button', { hasText: 'Continue anyway' }).click();
+  await page.locator('#geras-warning button', { hasText: 'Continue anyway' }).click();
   await page.fill('#cc', TEST_CARD);
   await page.fill('#exp', '08/29');
   await page.fill('#cvv', '987');
@@ -182,8 +182,8 @@ test('no typed payment value ever reaches storage, messages, or requests', async
   await page.click('#place');
   await page.locator(CARD).waitFor();
   // Send a false-alarm report too: it must carry only the host, verdict, and reasons.
-  await page.locator('#email-anti-scam-warning button', { hasText: 'This is a false alarm' }).click();
-  await page.locator('#email-anti-scam-warning button', { hasText: 'Continue anyway' }).click();
+  await page.locator('#geras-warning button', { hasText: 'This is a false alarm' }).click();
+  await page.locator('#geras-warning button', { hasText: 'Continue anyway' }).click();
   await page.waitForTimeout(500);
 
   const stored = await env.worker.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
@@ -195,7 +195,7 @@ test('no typed payment value ever reaches storage, messages, or requests', async
     assert.ok(!env.requests.some(u => decodeURIComponent(u).includes(value)), `"${value}" found in a request`);
   }
   // And nothing typed is in the page's own copy of the warning card.
-  const card = await page.evaluate(() => document.getElementById('email-anti-scam-warning') ? document.getElementById('email-anti-scam-warning').shadowRoot.textContent : '');
+  const card = await page.evaluate(() => document.getElementById('geras-warning') ? document.getElementById('geras-warning').shadowRoot.textContent : '');
   for (const value of TYPED) assert.ok(!card.includes(value), `"${value}" shown in the card`);
   await page.close();
 });

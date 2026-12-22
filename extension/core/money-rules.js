@@ -23,13 +23,13 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
   if (typeof require !== 'undefined') {
     if (!core.urlNormalizer) require('./url-normalizer.js');
-    if (!(globalThis.GranblockData && globalThis.GranblockData.moneyServices)) require('../data/money-services.js');
+    if (!(globalThis.GerasData && globalThis.GerasData.moneyServices)) require('../data/money-services.js');
   }
   const { isSameOrSubdomain } = core.urlNormalizer;
-  const { MONEY_SERVICES } = globalThis.GranblockData.moneyServices;
+  const { MONEY_SERVICES } = globalThis.GerasData.moneyServices;
 
   // The bank or money service this website really belongs to, or null.
   function serviceFor(hostname) {

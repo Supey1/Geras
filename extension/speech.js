@@ -13,10 +13,10 @@
 //   stop()                         stop reading
 //   isSpeaking()                   is something being read right now?
 
-const GranblockSpeech = (() => {
+const GerasSpeech = (() => {
   'use strict';
 
-  const PORT_NAME = 'granblock-speech';
+  const PORT_NAME = 'geras-speech';
   const hasChrome = typeof chrome !== 'undefined';
   const direct = hasChrome && !!chrome.tts && typeof chrome.tts.speak === 'function'; // extension pages
   const viaWorker = hasChrome && !!chrome.runtime && !!chrome.runtime.id && typeof chrome.runtime.connect === 'function'; // inside web pages
@@ -108,5 +108,5 @@ const GranblockSpeech = (() => {
 
 // Lets tests load this file with Node. Chrome ignores this.
 if (typeof module !== 'undefined') {
-  module.exports = GranblockSpeech;
+  module.exports = GerasSpeech;
 }

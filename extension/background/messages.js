@@ -34,7 +34,7 @@
 
 (function () {
   'use strict';
-  const bg = globalThis.GranblockBackground = globalThis.GranblockBackground || {};
+  const bg = globalThis.GerasBackground = globalThis.GerasBackground || {};
   if (typeof require !== 'undefined' && !bg.threatRules) require('./threat-rules.js');
   if (typeof require !== 'undefined' && !bg.threatLookup) require('./threat-lookup.js');
   if (typeof require !== 'undefined' && !bg.domainFeed) require('./domain-feed.js');

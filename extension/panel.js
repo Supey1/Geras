@@ -4,7 +4,7 @@
 // An in-page panel is NOT a security boundary: the page it sits on could hide or remove it.
 // For high-confidence blocks the extension's own warning page (ui/warning.html) is used instead.
 
-const EmailAntiScamPanel = (() => {
+const GerasPanel = (() => {
   let host = null;
   let chip = null;
   let previousFocus = null;
@@ -17,7 +17,7 @@ const EmailAntiScamPanel = (() => {
   }
 
   function close(settings = {}) {
-    GranblockSpeech.stop();
+    GerasSpeech.stop();
     if (host) host.remove();
     host = null;
     kind = null;
@@ -83,7 +83,7 @@ const EmailAntiScamPanel = (() => {
   function showChip(model) {
     removeChip();
     chip = document.createElement('div');
-    chip.id = 'email-anti-scam-chip';
+    chip.id = 'geras-chip';
     const shadow = chip.attachShadow({ mode: 'open' });
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(PANEL_CSS);
@@ -149,7 +149,7 @@ const EmailAntiScamPanel = (() => {
     });
 
     host = document.createElement('div');
-    host.id = 'email-anti-scam-warning';
+    host.id = 'geras-warning';
     const shadow = host.attachShadow({ mode: 'open' });
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(PANEL_CSS + WARNING_CSS);

@@ -30,7 +30,7 @@ async function typeAddress(context, url) {
 }
 
 const card = page => page.evaluate(() => {
-  const host = document.getElementById('email-anti-scam-warning');
+  const host = document.getElementById('geras-warning');
   return host ? host.shadowRoot.textContent.replace(/\s+/g, ' ') : null;
 });
 const openFakeLogin = async env => {
@@ -100,7 +100,7 @@ async function restartTest() {
     await first.worker.evaluate(async () => {
       const { settings = {} } = await chrome.storage.local.get('settings');
       await chrome.storage.local.set({ settings: { ...settings, textSize: 'xlarge' } });
-      await GranblockBackground.instance.handleMessage(
+      await GerasBackground.instance.handleMessage(
         { schemaVersion: 1, type: 'UPDATE_THREAT_RULES', add: [{ type: 'domain', value: 'kept-after-restart.example', source: 'test', trusted: true }] },
         { url: chrome.runtime.getURL('ui/options.html') });
     });

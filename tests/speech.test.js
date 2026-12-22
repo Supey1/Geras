@@ -33,8 +33,8 @@ function fakeTts() {
 function connectedWorld(tts) {
   const relay = require(path.join(SRC, 'background', 'speech-relay.js'));
   const listeners = { page: [], worker: [], pageClose: [], workerClose: [] };
-  const pagePort = { name: 'granblock-speech', postMessage: m => listeners.worker.forEach(fn => fn(JSON.parse(JSON.stringify(m)))), onMessage: { addListener: fn => listeners.page.push(fn) }, onDisconnect: { addListener: fn => listeners.pageClose.push(fn) } };
-  const workerPort = { name: 'granblock-speech', postMessage: m => listeners.page.forEach(fn => fn(JSON.parse(JSON.stringify(m)))), onMessage: { addListener: fn => listeners.worker.push(fn) }, onDisconnect: { addListener: fn => listeners.workerClose.push(fn) } };
+  const pagePort = { name: 'geras-speech', postMessage: m => listeners.worker.forEach(fn => fn(JSON.parse(JSON.stringify(m)))), onMessage: { addListener: fn => listeners.page.push(fn) }, onDisconnect: { addListener: fn => listeners.pageClose.push(fn) } };
+  const workerPort = { name: 'geras-speech', postMessage: m => listeners.page.forEach(fn => fn(JSON.parse(JSON.stringify(m)))), onMessage: { addListener: fn => listeners.worker.push(fn) }, onDisconnect: { addListener: fn => listeners.workerClose.push(fn) } };
   relay.handlePort(workerPort, tts, () => null);
   return { pagePort, closePage: () => listeners.workerClose.forEach(fn => fn()) };
 }

@@ -9,14 +9,14 @@ const path = require('path');
 const { launch, run } = require('./harness');
 
 const PAGES = path.join(__dirname, '..', 'pages');
-const BANK = 'https://first-granblock-bank.example/send-money.html';
+const BANK = 'https://first-geras-bank.example/send-money.html';
 const GIFT = 'https://granmart.example/gift-card.html';
-const CARD = '#email-anti-scam-warning .card';
+const CARD = '#geras-warning .card';
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
 async function setup(env) {
-  await env.context.route(/^https:\/\/(granmart|first-granblock-bank)\.example\//, route => {
+  await env.context.route(/^https:\/\/(granmart|first-geras-bank)\.example\//, route => {
     const file = path.join(PAGES, path.basename(new URL(route.request().url()).pathname));
     return fs.existsSync(file) ? route.fulfill({ contentType: 'text/html', body: fs.readFileSync(file) }) : route.fulfill({ status: 404, body: 'not found' });
   });
@@ -50,7 +50,7 @@ test('sending money from a real bank: the click is held and ONE question is aske
   assert.ok(/is someone telling you to/i.test(t) && /only met online/i.test(t), t);
   assert.ok(!/fake store|THREAT LEVEL/i.test(t), 'the bank is real: never call it a fake store');
   assert.strictEqual(await done(page), false, 'the money was sent before the person answered');
-  const focused = await page.evaluate(() => document.getElementById('email-anti-scam-warning').shadowRoot.activeElement.textContent);
+  const focused = await page.evaluate(() => document.getElementById('geras-warning').shadowRoot.activeElement.textContent);
   assert.strictEqual(focused, 'Yes, or not sure', 'pressing Enter by accident must be the careful answer');
   await page.close();
 });
@@ -140,8 +140,8 @@ test('everyday banking is never interrupted: own accounts, codes, menus, and pay
   await page.click('#bill');
   await page.locator(CARD).waitFor();
   const t = await text(page);
-  assert.ok(/LOW/.test(t) && /real First Granblock Bank website/.test(t), t);
-  assert.strictEqual(await page.locator('#email-anti-scam-warning .backdrop').count(), 0, 'a bill is never held');
+  assert.ok(/LOW/.test(t) && /real First Geras Bank website/.test(t), t);
+  assert.strictEqual(await page.locator('#geras-warning .backdrop').count(), 0, 'a bill is never held');
   await page.click('#nav-page');
   await page.waitForURL(/legit-shop/);
   await page.close();

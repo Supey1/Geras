@@ -86,7 +86,7 @@
   });
 
   $('read-help').addEventListener('click', () => {
-    GranblockSpeech.speak($('help-text').textContent, { rate: Settings.SPEECH_RATE[Settings.current.speechSpeed] });
+    GerasSpeech.speak($('help-text').textContent, { rate: Settings.SPEECH_RATE[Settings.current.speechSpeed] });
   });
 
   $('recheck').addEventListener('click', async () => {

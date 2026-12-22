@@ -57,7 +57,7 @@
   // Asks the service worker for the extension's warning page. If that isn't possible
   // (for example the extension was just updated), shows the in-page card so the click still ends safely.
   function showWarning(result, url, text, newTab, ad, fromScamEmail) {
-    const fallback = () => EmailAntiScamPanel.showWarning({
+    const fallback = () => GerasPanel.showWarning({
       result,
       modal: true,
       destination: `This link really goes to: ${url.hostname}`,
@@ -84,15 +84,15 @@
     if (!anchor) return;
     const url = destinationOf(anchor);
     if (!url || !/^https?:$/.test(url.protocol)) return; // javascript:, mailto:, tel:, etc. are not web destinations
-    if (anchor.closest('#email-anti-scam-warning')) return;
+    if (anchor.closest('#geras-warning')) return;
     if (onGmail && !anchor.closest(GMAIL_BODY)) return;
-    if (!onGmail && GranblockCore.urlNormalizer.sameSite(url.hostname, location.hostname)) return; // same website
+    if (!onGmail && GerasCore.urlNormalizer.sameSite(url.hostname, location.hostname)) return; // same website
 
     const text = (anchor.textContent || '').trim();
     // If the link is inside an advertisement, tell the analyzer: it still uses the same checks.
     const ad = typeof AdSignals !== 'undefined' ? AdSignals.contextFor(anchor) : null;
     // In Gmail, a link inside an email that looks like a scam is stopped too (content/gmail.js).
-    const email = onGmail && typeof EmailAntiScamGmail !== 'undefined' ? EmailAntiScamGmail.currentResult : null;
+    const email = onGmail && typeof GerasGmail !== 'undefined' ? GerasGmail.currentResult : null;
     const fromScamEmail = !!email && email.verdict === 'warn' && email.recommendedAction === 'GO_BACK';
     const result = checkLinkClick({
       text, url: url.href, pageUrl: location.href, inAd: !!ad, adText: ad ? ad.text : '', insideFrame: window !== window.top,

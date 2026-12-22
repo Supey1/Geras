@@ -14,7 +14,7 @@
 
 (function () {
   'use strict';
-  const bg = globalThis.GranblockBackground = globalThis.GranblockBackground || {};
+  const bg = globalThis.GerasBackground = globalThis.GerasBackground || {};
 
   const ENDPOINT = 'https://safebrowsing.googleapis.com/v5/hashes:search';
   const MAX_PREFIXES = 30;

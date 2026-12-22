@@ -52,7 +52,7 @@ async function perform(env, s) {
   await page.goto(env.secure + s.file);
   await page.waitForTimeout(s.wait || 600);
   if (s.before) await s.before(page);
-  await page.evaluate(() => document.getElementById('email-anti-scam-warning')?.remove()); // the corner card can cover the link
+  await page.evaluate(() => document.getElementById('geras-warning')?.remove()); // the corner card can cover the link
   env.requests.length = 0;
   const extra = [];
   env.context.on('page', p => extra.push(p));
@@ -62,7 +62,7 @@ async function perform(env, s) {
   await page.waitForTimeout(1500);
   const requested = env.reached(s.host);
   const navigatedHere = new URL(s.host.includes(':') ? 'http://x' : `http://${s.host}`).hostname && [page, ...extra].some(p => { try { return new URL(p.url()).hostname === s.host; } catch (e) { return false; } });
-  const sawWarning = [page, ...extra].some(p => WARNING.test(p.url())) || !!(await page.evaluate(() => !!document.getElementById('email-anti-scam-warning')));
+  const sawWarning = [page, ...extra].some(p => WARNING.test(p.url())) || !!(await page.evaluate(() => !!document.getElementById('geras-warning')));
   for (const p of extra) await p.close().catch(() => {});
   await page.close();
   return { stopped: !requested && !navigatedHere, sawWarning, requested };

@@ -502,8 +502,8 @@ const scriptsOf = async env => (await env.background.refreshRules()).scripts;
 
 test('page scripts match the website access given: none, Gmail only, or all websites', async () => {
   assert.deepStrictEqual(await scriptsOf(setup({ access: [] })), []);
-  assert.deepStrictEqual(await scriptsOf(setup({ access: GMAIL_ONLY })), ['granblock-guard', 'granblock-gmail']);
-  assert.deepStrictEqual(await scriptsOf(setup({ access: ALL })), ['granblock-guard', 'granblock-page', 'granblock-gmail']);
+  assert.deepStrictEqual(await scriptsOf(setup({ access: GMAIL_ONLY })), ['geras-guard', 'geras-gmail']);
+  assert.deepStrictEqual(await scriptsOf(setup({ access: ALL })), ['geras-guard', 'geras-page', 'geras-gmail']);
 });
 
 test('Gmail-only access never registers scripts for other websites', async () => {
@@ -552,6 +552,15 @@ test('applying protection again and again never registers a script twice', async
   await env.background.refreshRules();
   assert.strictEqual(scripting.scripts.length, 3);
   assert.strictEqual(scripting.registerCalls, 1, 'scripts that were already right were registered again');
+});
+
+test('updating from the old name (Granblock) removes its scripts, so nothing runs twice', async () => {
+  const scripting = fakeScripting();
+  const env = setup({ access: ALL, scripting });
+  await env.background.refreshRules();
+  for (const s of scripting.scripts) s.id = s.id.replace('geras-', 'granblock-'); // as the old version left them
+  await env.background.refreshRules();
+  assert.deepStrictEqual(scripting.scripts.map(s => s.id).sort(), ['geras-gmail', 'geras-guard', 'geras-page']);
 });
 
 test('a restart (all memory lost) keeps the settings, the rules, and the scripts', async () => {

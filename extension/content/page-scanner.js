@@ -38,7 +38,7 @@ const PageScanner = (() => {
     maxMergedAds: 50,
   };
 
-  const OWN_HOST_ID = 'email-anti-scam-warning'; // our own warning card: never scan it
+  const OWN_HOST_ID = 'geras-warning'; // our own warning card: never scan it
   const SKIP_TAGS = new Set(['script', 'style', 'noscript', 'template', 'textarea', 'select', 'option', 'input', 'iframe', 'svg', 'canvas']);
   const PAYMENT_NAME = /card.?(number|num|no)|cc.?num|cvv|cvc|security.?code/i;
 

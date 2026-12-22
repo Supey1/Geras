@@ -14,7 +14,7 @@ const PageButtons = (() => {
   function buttonOf(event) {
     for (const node of event.composedPath()) {
       if (!node || node.nodeType !== Node.ELEMENT_NODE) continue;
-      if (node.id === 'email-anti-scam-warning') return null;
+      if (node.id === 'geras-warning') return null;
       const isButton = node.localName === 'button' || node.getAttribute('role') === 'button' || node.localName === 'a' ||
         (node.localName === 'input' && /^(submit|button|image)$/i.test(node.type));
       if (isButton) return { el: node, words: label(node) };

@@ -8,11 +8,11 @@
 (() => {
   'use strict';
   async function look() {
-    if (!Settings.current.enabled || EmailAntiScamPanel.showing()) return;
+    if (!Settings.current.enabled || GerasPanel.showing()) return;
     let answer = null;
     try { answer = await chrome.runtime.sendMessage({ type: 'REMINDER_DUE' }); } catch (e) { return; }
-    if (!answer || !answer.due || EmailAntiScamPanel.showing()) return;
-    EmailAntiScamPanel.showWarning({
+    if (!answer || !answer.due || GerasPanel.showing()) return;
+    GerasPanel.showWarning({
       model: Explain.describeReminder(), kind: 'cost', modal: false, primaryLabel: 'Show me',
       onBack: () => { chrome.runtime.sendMessage({ type: 'OPEN_SUBSCRIPTIONS' }).catch(() => {}); },
     });

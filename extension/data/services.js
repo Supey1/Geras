@@ -6,7 +6,7 @@
 
 (function () {
   'use strict';
-  const data = globalThis.GranblockData = globalThis.GranblockData || {};
+  const data = globalThis.GerasData = globalThis.GerasData || {};
 
   // too, so they're never a sign of safety either. Check before adding.
   const EMAIL_SERVICES = [
