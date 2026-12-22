@@ -15,7 +15,7 @@
 
 (function () {
   'use strict';
-  const bg = globalThis.GranblockBackground = globalThis.GranblockBackground || {};
+  const bg = globalThis.GerasBackground = globalThis.GerasBackground || {};
 
   const ALL_SITES = ['http://*/*', 'https://*/*'];
   const GMAIL = ['https://mail.google.com/*'];
@@ -43,7 +43,7 @@
   function desiredScripts(access, protectionEnabled) {
     if (!protectionEnabled || (access !== 'all' && access !== 'gmail')) return [];
     const scripts = [{
-      id: 'granblock-guard',
+      id: 'geras-guard',
       matches: access === 'all' ? ALL_SITES : GMAIL,
       js: BASE,
       allFrames: true,
@@ -52,9 +52,9 @@
       persistAcrossSessions: true,
     }];
     if (access === 'all') {
-      scripts.push({ id: 'granblock-page', matches: ALL_SITES, excludeMatches: GMAIL, js: PAGE, runAt: 'document_idle', persistAcrossSessions: true });
+      scripts.push({ id: 'geras-page', matches: ALL_SITES, excludeMatches: GMAIL, js: PAGE, runAt: 'document_idle', persistAcrossSessions: true });
     }
-    scripts.push({ id: 'granblock-gmail', matches: GMAIL, js: GMAIL_READER, runAt: 'document_idle', persistAcrossSessions: true });
+    scripts.push({ id: 'geras-gmail', matches: GMAIL, js: GMAIL_READER, runAt: 'document_idle', persistAcrossSessions: true });
     return scripts;
   }
 
@@ -73,7 +73,9 @@
   // Returns the ids now registered.
   async function syncScripts(scripting, wanted) {
     const registered = await scripting.getRegisteredContentScripts();
-    const ours = registered.filter(s => s.id.startsWith('granblock-'));
+    // 'granblock-' is our name before December 2026: found here so an update removes those scripts
+    // instead of running them next to the new ones.
+    const ours = registered.filter(s => /^(geras|granblock)-/.test(s.id));
     const same = (a, b) => JSON.stringify([a.matches, a.excludeMatches || [], a.js, !!a.allFrames, a.runAt]) ===
       JSON.stringify([b.matches, b.excludeMatches || [], b.js, !!b.allFrames, b.runAt]);
     const keep = new Set(wanted.filter(w => ours.some(r => r.id === w.id && same(r, w))).map(w => w.id));

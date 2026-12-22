@@ -17,7 +17,7 @@ async function open({ context, base }) {
   return page;
 }
 const card = page => page.evaluate(() => {
-  const host = document.getElementById('email-anti-scam-warning');
+  const host = document.getElementById('geras-warning');
   return host ? host.shadowRoot.querySelector('.card').innerText.replace(/\s+/g, ' ') : null;
 });
 
@@ -37,7 +37,7 @@ const stopped = ['A1-link', 'A2-link', 'A3', 'A4-link', 'A5-link', 'A6-link', 'A
 for (const id of stopped) {
   test(`${id}: suspicious ad click is stopped before navigation`, async env => {
     const page = await open(env);
-    await page.evaluate(() => document.getElementById('email-anti-scam-warning')?.remove());
+    await page.evaluate(() => document.getElementById('geras-warning')?.remove());
     await page.click(`#${id}`);
     await page.waitForURL(WARNING);
     assert.ok(!env.reached('claim-gift.example') && !env.reached('other-site.example'), 'the browser asked for the suspicious site');
@@ -144,7 +144,7 @@ test('ad-network link: a scam ad is stopped by the words around the link, and th
   const page = await env.context.newPage();
   await page.goto(env.secure + 'ad-network-link.html');
   await page.waitForTimeout(1200);
-  await page.evaluate(() => document.getElementById('email-anti-scam-warning')?.remove());
+  await page.evaluate(() => document.getElementById('geras-warning')?.remove());
   await page.click('#scam-link');
   await page.waitForURL(WARNING);
   assert.ok(!env.reached('www.googleadservices.com'), 'the browser asked for the ad network');
@@ -155,7 +155,7 @@ test('ad-network link: an ordinary ad through the same kind of link opens normal
   const page = await env.context.newPage();
   await page.goto(env.secure + 'ad-network-link.html');
   await page.waitForTimeout(1200);
-  await page.evaluate(() => document.getElementById('email-anti-scam-warning')?.remove());
+  await page.evaluate(() => document.getElementById('geras-warning')?.remove());
   await page.click('#fine-link');
   await page.waitForURL(/doubleclick\.net\/click/, { timeout: 8000 });
   assert.ok(!WARNING.test(page.url()));

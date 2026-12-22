@@ -9,7 +9,7 @@
 
 (function () {
   'use strict';
-  const data = globalThis.GranblockData = globalThis.GranblockData || {};
+  const data = globalThis.GerasData = globalThis.GerasData || {};
 
   // Before adding anything here, check it on the organization's own website.
   const BRANDS = [

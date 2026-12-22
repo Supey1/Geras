@@ -174,9 +174,9 @@ test('KNOWN LIMIT (documented): navigation done by the page\'s own script is not
 
 test('a local fake webpage is analyzed automatically and shows the expected card', async env => {
   const page = await open(env, 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
   const card = await page.evaluate(() => {
-    const root = document.getElementById('email-anti-scam-warning').shadowRoot;
+    const root = document.getElementById('geras-warning').shadowRoot;
     const c = root.querySelector('.card');
     return {
       role: c.getAttribute('role'),
@@ -203,8 +203,8 @@ test('a local fake webpage is analyzed automatically and shows the expected card
 
 test('false-alarm report is saved locally with no page content', async env => {
   const page = await open(env, 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
-  await page.evaluate(() => [...document.getElementById('email-anti-scam-warning').shadowRoot.querySelectorAll('button')].find(b => /false alarm/.test(b.textContent)).click());
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
+  await page.evaluate(() => [...document.getElementById('geras-warning').shadowRoot.querySelectorAll('button')].find(b => /false alarm/.test(b.textContent)).click());
   const worker = env.context.serviceWorkers()[0];
   await page.waitForTimeout(500);
   const { falseAlarms } = await worker.evaluate(() => chrome.storage.local.get('falseAlarms'));

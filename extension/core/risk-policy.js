@@ -35,7 +35,7 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
 
   const STOP_AT = 5;
   const SHOW_AT = 1;

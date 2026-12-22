@@ -75,7 +75,7 @@ test('never collects typed or sensitive values', async browser => {
 test('skips hidden text and our own warning card', async browser => {
   const page = await open(browser, `<body><p>shown</p><p style="display:none">HIDDEN-TEXT</p>
     <div style="visibility:hidden">INVISIBLE-TEXT</div><script>var x = 'SCRIPT-TEXT'</script>
-    <div id="email-anti-scam-warning">OWN-CARD</div>`);
+    <div id="geras-warning">OWN-CARD</div>`);
   const text = (await evidence(page))[0].visibleText;
   assert.ok(text.includes('shown'));
   for (const bad of ['HIDDEN-TEXT', 'INVISIBLE-TEXT', 'SCRIPT-TEXT', 'OWN-CARD']) assert.ok(!text.includes(bad), `${bad} was collected`);
@@ -134,7 +134,7 @@ test('changed link destinations are noticed, and changes to our own card are ign
   const page = await open(browser, `<body><a id="a" href="https://good.example/">Offer</a>`);
   await page.evaluate(() => {
     document.getElementById('a').href = 'https://other.example/';
-    const own = document.createElement('div'); own.id = 'email-anti-scam-warning'; own.textContent = 'warning card text';
+    const own = document.createElement('div'); own.id = 'geras-warning'; own.textContent = 'warning card text';
     document.body.append(own);
   });
   await wait(page, 400);

@@ -14,9 +14,9 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
-  if (typeof require !== 'undefined' && !(globalThis.GranblockData && globalThis.GranblockData.people)) require('../data/people.js');
-  const { ENDORSERS } = globalThis.GranblockData.people;
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
+  if (typeof require !== 'undefined' && !(globalThis.GerasData && globalThis.GerasData.people)) require('../data/people.js');
+  const { ENDORSERS } = globalThis.GerasData.people;
 
   // In the money rules, "(?:[^.!]|\.\d)" means "within the same sentence", where a
   // dot followed by a digit ("$1.99") doesn't end the sentence.

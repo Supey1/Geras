@@ -19,7 +19,7 @@ const open = async ({ context, plain, secure }, file, wait = 600, plainHttp = fa
   return page;
 };
 const card = page => page.evaluate(() => {
-  const h = document.getElementById('email-anti-scam-warning');
+  const h = document.getElementById('geras-warning');
   return h ? h.shadowRoot.querySelector('.card').innerText.replace(/\s+/g, ' ') : null;
 });
 const text = page => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
@@ -94,14 +94,14 @@ test('ads: only the prize ads are reported; ordinary ads stay in place and their
 
 test('ads: the prize ad, and an ad inserted later, are stopped before navigation (mouse and keyboard)', async env => {
   const page = await open(env, 'fake-ad.html', 2500);
-  await page.evaluate(() => document.getElementById('email-anti-scam-warning')?.remove());
+  await page.evaluate(() => document.getElementById('geras-warning')?.remove());
   await page.focus('#ad-late-link');
   await page.keyboard.press('Enter');
   await page.waitForURL(WARNING);
   await page.goBack();
   await page.waitForURL(/fake-ad\.html/);
   await page.waitForTimeout(500);
-  await page.evaluate(() => document.getElementById('email-anti-scam-warning')?.remove());
+  await page.evaluate(() => document.getElementById('geras-warning')?.remove());
   const [popup] = await Promise.all([env.context.waitForEvent('page'), page.click('#ad-prize-link', { modifiers: ['Control'] })]);
   await popup.waitForURL(WARNING);
   assert.ok(!env.reached('claim-gift.example'));
@@ -263,7 +263,7 @@ async function cutExtensionConnection(env, page) {
   const worlds = [];
   cdp.on('Runtime.executionContextCreated', e => worlds.push(e.context));
   await cdp.send('Runtime.enable');
-  const mine = worlds.find(w => w.auxData && w.auxData.type === 'isolated' && /Granblock/i.test(w.name));
+  const mine = worlds.find(w => w.auxData && w.auxData.type === 'isolated' && /Geras/i.test(w.name));
   assert.ok(mine, 'could not find the extension\'s script world');
   await cdp.send('Runtime.evaluate', {
     contextId: mine.id,
@@ -274,7 +274,7 @@ async function cutExtensionConnection(env, page) {
 test('lost connection: an already-open page still cancels a risky click and explains it in-page', async env => {
   const page = await open(env, 'fake-redirect.html');
   await cutExtensionConnection(env, page);
-  await page.evaluate(() => document.getElementById('email-anti-scam-warning')?.remove());
+  await page.evaluate(() => document.getElementById('geras-warning')?.remove());
   env.requests.length = 0;
   await page.click('#direct-bad');
   await page.waitForTimeout(800);

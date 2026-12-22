@@ -13,7 +13,7 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
 
   const onPage = subject => subject === 'page';
 

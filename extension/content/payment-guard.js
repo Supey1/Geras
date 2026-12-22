@@ -74,14 +74,14 @@
   function askBeforeSending(button, move, resume) {
     const stop = () => {
       const result = moneyMove(button, true);
-      EmailAntiScamPanel.showWarning({
+      GerasPanel.showWarning({
         result, money: { kind: result.kind }, modal: true,
         primaryLabel: 'OK, I won\'t do it',
         onContinue: notTooSoon(resume),
         links: [{ label: 'I already sent money', onClick: () => { chrome.runtime.sendMessage({ type: 'OPEN_MONEY_HELP' }).catch(() => {}); } }],
       });
     };
-    EmailAntiScamPanel.showWarning({
+    GerasPanel.showWarning({
       result: move, money: { kind: move.kind }, modal: true,
       primaryLabel: 'Yes, or not sure',
       onBack: stop,
@@ -98,7 +98,7 @@
   function check(trigger, buttonText, resume, result = checkPayment(evidenceFor(trigger, buttonText))) {
     if (result.threatLevel === 'unknown') return false; // couldn't check: never get in the way
     const hold = stopsPerson(result);
-    EmailAntiScamPanel.showWarning({
+    GerasPanel.showWarning({
       result,
       payment: { level: result.threatLevel, store: result.store, service: result.service, host: result.host },
       modal: hold,

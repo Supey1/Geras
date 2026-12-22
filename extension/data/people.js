@@ -9,7 +9,7 @@
 
 (function () {
   'use strict';
-  const data = globalThis.GranblockData = globalThis.GranblockData || {};
+  const data = globalThis.GerasData = globalThis.GerasData || {};
 
   // Written the way the warning shows them. Matched without caring about capitals.
   const ENDORSERS = [

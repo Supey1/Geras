@@ -52,7 +52,7 @@ const storageArea = area => ({
   remove: keys => area.remove(keys),
 });
 
-const background = GranblockBackground.createBackground({
+const background = GerasBackground.createBackground({
   storage: storageArea(chrome.storage.local),
   fetch: (...args) => fetch(...args),
   dnr: chrome.declarativeNetRequest,
@@ -65,7 +65,7 @@ const background = GranblockBackground.createBackground({
   ],
   warningPage: chrome.runtime.getURL('ui/warning.html'),
   checkLink: ({ url, text, entries }) => {
-    GranblockCore.urlRules.useThreatEntries(entries);
+    GerasCore.urlRules.useThreatEntries(entries);
     return checkLinkClick({ url, text });
   },
   badge: on => Promise.all([
@@ -76,7 +76,7 @@ const background = GranblockBackground.createBackground({
   newToken: () => crypto.randomUUID(),
 });
 // For the browser tests (tests/browser/blocking.test.js).
-GranblockBackground.instance = background;
+GerasBackground.instance = background;
 
 chrome.runtime.onInstalled.addListener(details => {
   background.refreshRules();
@@ -101,5 +101,5 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 // Warning cards inside web pages ask us to read aloud with Chrome's own speech (no click needed, speed honoured).
 chrome.runtime.onConnect.addListener(port => {
-  GranblockBackground.speechRelay.handlePort(port, chrome.tts, () => chrome.runtime.lastError);
+  GerasBackground.speechRelay.handlePort(port, chrome.tts, () => chrome.runtime.lastError);
 });

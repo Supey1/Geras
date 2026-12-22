@@ -47,24 +47,24 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined') require('./
 // See docs/interfaces.md.
 //   options.lookup  a remote threat lookup's answer, if there is one
 function analyze(input, options) {
-  return GranblockCore.analyzer.analyze(input, options);
+  return GerasCore.analyzer.analyze(input, options);
 }
 
 // Should a click wait for a remote threat lookup? See docs/interfaces.md.
 function whenToLookUp(result) {
-  return GranblockCore.analyzer.whenToLookUp(result);
+  return GerasCore.analyzer.whenToLookUp(result);
 }
 
 // A new-style decision -> the old result shape.
 function legacyResult(evaluation, extra) {
   const { decision } = evaluation;
-  const { pointsFor } = GranblockCore.riskPolicy;
-  const { explain } = GranblockCore.explanations;
+  const { pointsFor } = GerasCore.riskPolicy;
+  const { explain } = GerasCore.explanations;
   const KIND = { threat: 'known_threat', destination: 'destination', identity: 'sender', page: 'page', context: 'context' };
   const evidence = decision.reasons.map(r => ({
     points: r.points,
     text: explain(r.findings[0]).explanation,
-    kind: r.code === 'FAKE_SIGN_IN_PAGE' ? 'page' : KIND[GranblockCore.riskPolicy.RULES[r.code].group] || 'wording',
+    kind: r.code === 'FAKE_SIGN_IN_PAGE' ? 'page' : KIND[GerasCore.riskPolicy.RULES[r.code].group] || 'wording',
   }));
   return {
     level: decision.stops ? 'high' : decision.score >= 1 ? 'medium' : 'low',
@@ -79,7 +79,7 @@ function legacyResult(evaluation, extra) {
 
 // Short labels for each link, for the Gmail panel's list of links.
 function legacyLinkReport(findings) {
-  const { flagFor } = GranblockCore.explanations;
+  const { flagFor } = GerasCore.explanations;
   const flags = [];
   for (const f of findings) {
     const flag = flagFor(f);
@@ -89,7 +89,7 @@ function legacyLinkReport(findings) {
 }
 
 // The older ways in clean their input the same way analyze() does.
-const evaluateClean = input => GranblockCore.analyzer.evaluate(GranblockCore.analyzer.cleanInput(input));
+const evaluateClean = input => GerasCore.analyzer.evaluate(GerasCore.analyzer.cleanInput(input));
 
 // email = { senderName, senderEmail, subject, bodyText, links: [{ text, href }] }
 function analyzeEmail(email) {
@@ -199,7 +199,7 @@ function checkLinkClick(click) {
       ...(c.surroundingResult ? { surroundingResult: c.surroundingResult } : {}),
     },
   });
-  const parsed = GranblockCore.urlNormalizer.normalizeUrl(typeof c.url === 'string' ? c.url : '');
+  const parsed = GerasCore.urlNormalizer.normalizeUrl(typeof c.url === 'string' ? c.url : '');
   return { ...result, host: parsed.ok && parsed.isWeb ? parsed.host : '' };
 }
 
@@ -207,7 +207,7 @@ function checkEmail(evidence, options) {
   const result = analyze(evidence, options);
   let links = [];
   try {
-    const evaluation = GranblockCore.analyzer.evaluate(GranblockCore.analyzer.cleanInput(evidence), options);
+    const evaluation = GerasCore.analyzer.evaluate(GerasCore.analyzer.cleanInput(evidence), options);
     links = (evaluation.links || []).map(l => ({ text: l.text, host: l.host, flags: legacyLinkReport(l.findings).flags }));
   } catch (e) { /* the result already says "unknown" */ }
   return { ...result, links };
@@ -218,9 +218,9 @@ function checkEmail(evidence, options) {
 // -> { subscription: {...} | null, loan: {...} | null }. Never throws.
 function checkCosts(evidence) {
   try {
-    const page = GranblockCore.analyzer.cleanInput(evidence);
+    const page = GerasCore.analyzer.cleanInput(evidence);
     const text = `${page.pageTitle}\n${page.visibleText}`;
-    return { subscription: GranblockCore.costRules.findSubscription(text), loan: GranblockCore.costRules.findLoan(text) };
+    return { subscription: GerasCore.costRules.findSubscription(text), loan: GerasCore.costRules.findLoan(text) };
   } catch (e) {
     return { subscription: null, loan: null };
   }
@@ -242,8 +242,8 @@ function checkMoneyMove(move) {
   };
   const result = analyze(input);
   if (result.verdict !== 'warn') return null;
-  const page = GranblockCore.urlNormalizer.parseUrl(input.pageUrl);
-  const found = GranblockCore.moneyRules.moneyMove(page, GranblockCore.analyzer.cleanInput(input));
+  const page = GerasCore.urlNormalizer.parseUrl(input.pageUrl);
+  const found = GerasCore.moneyRules.moneyMove(page, GerasCore.analyzer.cleanInput(input));
   return { ...result, kind: found.kind, service: found.service, host: page.host };
 }
 
@@ -258,15 +258,15 @@ function checkMoneyMove(move) {
 function checkPayment(evidence, options) {
   const e = evidence && typeof evidence === 'object' ? { ...evidence, source: 'payment' } : null;
   const result = analyze(e, options);
-  const parsed = GranblockCore.urlNormalizer.parseUrl(e && typeof e.pageUrl === 'string' ? e.pageUrl : '');
+  const parsed = GerasCore.urlNormalizer.parseUrl(e && typeof e.pageUrl === 'string' ? e.pageUrl : '');
   const host = parsed.ok && parsed.isWeb ? parsed.host : '';
-  const known = host ? GranblockCore.paymentRules.knownStoreFor(parsed.hostname) || GranblockCore.moneyRules.serviceFor(parsed.hostname) : null;
+  const known = host ? GerasCore.paymentRules.knownStoreFor(parsed.hostname) || GerasCore.moneyRules.serviceFor(parsed.hostname) : null;
   let threatLevel = 'unknown';
   if (stopsPerson(result)) threatLevel = 'high';
   else if (result.verdict === 'warn') threatLevel = 'medium';
   else if (result.verdict === 'no_warning_signs') threatLevel = known ? 'low' : 'medium';
   // service: it's a real bank or money service (data/money-services.js), not a store
-  return { ...result, threatLevel, store: known ? known.label : '', service: !!known && !GranblockCore.paymentRules.knownStoreFor(parsed.hostname), host };
+  return { ...result, threatLevel, store: known ? known.label : '', service: !!known && !GerasCore.paymentRules.knownStoreFor(parsed.hostname), host };
 }
 
 // Lets the tests load this file with Node. Chrome ignores this.

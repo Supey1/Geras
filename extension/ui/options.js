@@ -81,7 +81,7 @@
   $('site-input').addEventListener('keydown', e => { if (e.key === 'Enter') addSite(); });
 
   $('test-voice').addEventListener('click', () => {
-    GranblockSpeech.speak('This is how a warning will sound. Stop and check this first.', { rate: Settings.SPEECH_RATE[Settings.current.speechSpeed] });
+    GerasSpeech.speak('This is how a warning will sound. Stop and check this first.', { rate: Settings.SPEECH_RATE[Settings.current.speechSpeed] });
   });
 
   $('export-reports').addEventListener('click', async () => {

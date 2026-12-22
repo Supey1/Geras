@@ -25,18 +25,18 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
   if (typeof require !== 'undefined') {
     if (!core.urlNormalizer) require('./url-normalizer.js');
     if (!core.domainRules) require('./domain-rules.js');
     if (!core.urlRules) require('./url-rules.js');
     if (!core.moneyRules) require('./money-rules.js');
-    if (!(globalThis.GranblockData && globalThis.GranblockData.stores)) require('../data/stores.js');
+    if (!(globalThis.GerasData && globalThis.GerasData.stores)) require('../data/stores.js');
   }
   const { parseUrl, sameSite, isSameOrSubdomain, isFreeHosting } = core.urlNormalizer;
   const domainRules = core.domainRules;
   const urlRules = core.urlRules;
-  const { KNOWN_STORES, PAYMENT_PROCESSORS, DEMO_STORES, SHOP_RISKY_ENDINGS } = globalThis.GranblockData.stores;
+  const { KNOWN_STORES, PAYMENT_PROCESSORS, DEMO_STORES, SHOP_RISKY_ENDINGS } = globalThis.GerasData.stores;
 
   const STORES = [...KNOWN_STORES, ...DEMO_STORES];
   // Look-alikes are checked against every company and every store, once each.

@@ -15,12 +15,12 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
 
   // The lists of website endings, free hosting sites, and look-alike letters
   // are DATA, kept in extension/data/addresses.js.
-  if (typeof require !== 'undefined' && !(globalThis.GranblockData && globalThis.GranblockData.addresses)) require('../data/addresses.js');
-  const { COUNTRY_ENDINGS, FREE_HOSTING, CONFUSABLES } = globalThis.GranblockData.addresses;
+  if (typeof require !== 'undefined' && !(globalThis.GerasData && globalThis.GerasData.addresses)) require('../data/addresses.js');
+  const { COUNTRY_ENDINGS, FREE_HOSTING, CONFUSABLES } = globalThis.GerasData.addresses;
 
   const MULTI_PART_ENDINGS = new Set([...COUNTRY_ENDINGS, ...FREE_HOSTING]);
 

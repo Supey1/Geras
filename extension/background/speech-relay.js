@@ -9,9 +9,9 @@
 
 (function () {
   'use strict';
-  const bg = globalThis.GranblockBackground = globalThis.GranblockBackground || {};
+  const bg = globalThis.GerasBackground = globalThis.GerasBackground || {};
 
-  const PORT_NAME = 'granblock-speech';
+  const PORT_NAME = 'geras-speech';
   const MAX_TEXT = 3000;
 
   function clampRate(rate) {

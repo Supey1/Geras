@@ -15,7 +15,7 @@
 
 (function () {
   'use strict';
-  const data = globalThis.GranblockData = globalThis.GranblockData || {};
+  const data = globalThis.GerasData = globalThis.GerasData || {};
 
   const KNOWN_STORES = [
     { label: 'Amazon', keys: ['amazon'], domains: ['amazon.com', 'amazon.co.uk', 'amazon.ca', 'amazon.com.au'] },

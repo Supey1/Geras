@@ -44,7 +44,7 @@
       const answer = await saveReminder(sub);
       if (then) then();
       else {
-        EmailAntiScamPanel.showWarning({
+        GerasPanel.showWarning({
           model: Explain.describeSaved(answer && answer.ok ? answer : null), kind: 'cost', modal: false, autoCloseMs: 12000, primaryLabel: 'OK',
           links: [{ label: 'See my subscriptions', onClick: () => { chrome.runtime.sendMessage({ type: 'OPEN_SUBSCRIPTIONS' }).catch(() => {}); } }],
         });
@@ -52,7 +52,7 @@
     };
     const model = Explain.describeCost('subscription', sub, Date.now());
     const saveLabel = sub.trialDays ? 'Remind me before it charges' : 'Add to my subscriptions';
-    EmailAntiScamPanel.showWarning(hold ? {
+    GerasPanel.showWarning(hold ? {
       model, kind: 'cost', modal: true,
       primaryLabel: sub.trialDays ? 'Remind me, and continue' : 'Add to my list, and continue',
       onBack: PageButtons.notTooSoon(() => save(hold.resume)),
@@ -65,7 +65,7 @@
 
   function showLoan(loan, hold) {
     shown.add('loan');
-    EmailAntiScamPanel.showWarning({
+    GerasPanel.showWarning({
       model: Explain.describeCost('loan', loan, Date.now()), kind: 'cost', modal: !!hold,
       primaryLabel: hold ? 'Go back' : 'OK',
       ...(hold ? { continueLabel: 'I\'ve read this. Continue', onContinue: PageButtons.notTooSoon(hold.resume), onEscape: () => {} } : { onReplaced: comeBack('loan') }),
@@ -79,9 +79,9 @@
   let waiting = null;
   function look() {
     if (!active()) return;
-    if (EmailAntiScamPanel.showing()) {
+    if (GerasPanel.showing()) {
       clearTimeout(waiting);
-      if (EmailAntiScamPanel.showing() === 'calm') waiting = setTimeout(look, 1000);
+      if (GerasPanel.showing() === 'calm') waiting = setTimeout(look, 1000);
       return;
     }
     if (unanswered) { shown.delete(unanswered); unanswered = null; }
@@ -99,7 +99,7 @@
     const pay = PAY.test(button.words) && !SIGN_UP.test(button.words);
     const signUp = (pay || SIGN_UP.test(button.words)) && !shown.has('subscription');
     const borrow = BORROW.test(button.words) && !shown.has('loan');
-    if ((!signUp && !borrow) || EmailAntiScamPanel.showing() === 'warning') return;
+    if ((!signUp && !borrow) || GerasPanel.showing() === 'warning') return;
     const costs = read();
     const hold = { resume: () => { passing = button.el; button.el.click(); } };
     const sub = costs.subscription;

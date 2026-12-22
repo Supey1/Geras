@@ -85,7 +85,7 @@ if (typeof document !== 'undefined') (async () => {
   const resetRead = () => { reading = false; $('read').textContent = '🔊 Read to me'; };
 
   function show(method) {
-    GranblockSpeech.stop();
+    GerasSpeech.stop();
     current = method;
     $('steps').hidden = !method;
     $('choices').parentElement.hidden = !!method;
@@ -105,10 +105,10 @@ if (typeof document !== 'undefined') (async () => {
   $('back').addEventListener('click', () => { show(null); $('choices').querySelector('button').focus(); });
   $('print').addEventListener('click', () => window.print());
   $('read').addEventListener('click', () => {
-    if (reading) { GranblockSpeech.stop(); return; }
+    if (reading) { GerasSpeech.stop(); return; }
     reading = true;
     $('read').textContent = '⏹ Stop reading';
-    GranblockSpeech.speak(MoneyHelp.spoken(current), {
+    GerasSpeech.speak(MoneyHelp.spoken(current), {
       rate: Settings.SPEECH_RATE[Settings.current.speechSpeed],
       onEnd: ok => { if (ok) resetRead(); else { reading = false; $('read').textContent = '🔇 Couldn\'t read aloud. The steps are written on screen.'; setTimeout(resetRead, 5000); } },
     });

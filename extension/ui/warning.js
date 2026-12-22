@@ -29,7 +29,7 @@
 
   const adText = params.get('adtext') || '';
   // The same known-dangerous list Chrome blocks with (threat-sync.js), before checking.
-  await GranblockThreatSync.ready;
+  await GerasThreatSync.ready;
   const result = checkLinkClick({
     text, url: target, inAd: params.get('inad') === '1', adText,
     surroundingResult: params.get('from') === 'scam-email' ? { verdict: 'warn', recommendedAction: 'GO_BACK' } : undefined,
@@ -48,7 +48,7 @@
   }
 
   function leave() {
-    GranblockSpeech.stop();
+    GerasSpeech.stop();
     if (history.length > 1) { history.back(); return; }
     // Opened in its own tab: close that tab.
     chrome.tabs.getCurrent(tab => { if (tab) chrome.tabs.remove(tab.id); else location.replace('about:blank'); });

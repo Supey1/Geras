@@ -1,4 +1,4 @@
-# Granblock
+# Geras
 
 A Chrome extension that stands between an older adult and a risky click. It checks emails in Gmail, the websites you visit, and the links and ads on them. When something looks like a scam, it steps in **before** you go there: a big, plain-language warning explains *what* looks wrong and *what to do instead*, and can read itself out loud.
 
@@ -34,7 +34,7 @@ It protects at three levels. The stronger the evidence, the stronger the respons
 
 **Before you send money:**
 
-Most warnings ask whether a *website* is fake. The costliest scams use real ones: someone on the phone talks a person into sending the money themselves, from their real bank, or into buying real gift cards at a real store. Nothing on the page looks wrong. So when you are about to send money (Zelle, a wire, a payment app), buy or send crypto, or buy gift cards, Granblock holds the click and asks one question: **is someone telling you to do this?**
+Most warnings ask whether a *website* is fake. The costliest scams use real ones: someone on the phone talks a person into sending the money themselves, from their real bank, or into buying real gift cards at a real store. Nothing on the page looks wrong. So when you are about to send money (Zelle, a wire, a payment app), buy or send crypto, or buy gift cards, Geras holds the click and asks one question: **is someone telling you to do this?**
 - **"No, none of these"** continues, and it isn't asked again on that page for 30 minutes.
 - **"Yes, or not sure"** shows a clear stop: hang up, and call your bank on the number on the back of your card. You can still choose to continue.
 - It never asks when you pay a bill or move money between your own accounts, and a double-click can't press "continue" by accident.
@@ -44,8 +44,8 @@ Most warnings ask whether a *website* is fake. The costliest scams use real ones
 **What does it really cost?**
 
 Honest websites can still hide the price in small print. These cards state facts and never call anyone a scam:
-- **Subscriptions:** "Free for 7 days, then $39.99 every month. That is about $480 a year." The card appears when the page has a card box, or once when you press "Start free trial". **Remind me** saves it, and Granblock reminds you two days before the trial ends (one day for trials of three days or less).
-- **My subscriptions** (in the toolbar popup and Settings) lists what you saved or added yourself, what it all costs a year, and which one is about to charge you. Granblock can't cancel anything for you: it opens the company's website and tells you the steps.
+- **Subscriptions:** "Free for 7 days, then $39.99 every month. That is about $480 a year." The card appears when the page has a card box, or once when you press "Start free trial". **Remind me** saves it, and Geras reminds you two days before the trial ends (one day for trials of three days or less).
+- **My subscriptions** (in the toolbar popup and Settings) lists what you saved or added yourself, what it all costs a year, and which one is about to charge you. Geras can't cancel anything for you: it opens the company's website and tells you the steps.
 - **Loans:** "Borrow $500, pay back $575. That is about 391% a year. Credit cards are usually between 12% and 30%." It works out the yearly rate from the words on the page (payday loans, installment loans, rent-to-own).
 - If the page isn't clear, it says so or shows nothing. It never guesses a number.
 - The reminder is a card on the next page you open, not a pop-up from your computer. It doesn't name the subscription, because the website under it could read the card. Turn all of this off in Settings ("Show me what subscriptions and loans really cost").
@@ -62,7 +62,7 @@ Honest websites can still hide the price in small print. These cards state facts
 
 **Before you pay (the transaction check):**
 
-Every time you are about to pay on a website (you click "Place order", "Pay now", "Buy now", "Complete purchase" or a similar button, submit a form with a card box, or first click into a card box on a page), Granblock shows the same warning card with a **threat level**:
+Every time you are about to pay on a website (you click "Place order", "Pay now", "Buy now", "Complete purchase" or a similar button, submit a form with a card box, or first click into a card box on a page), Geras shows the same warning card with a **threat level**:
 
 | Threat level | When | What you see | Stops the payment? |
 |---|---|---|---|
@@ -248,8 +248,8 @@ Be honest about what these mean: we wrote these examples ourselves, alongside th
 **What it reads:** in Gmail, the email you have open (sender, subject, text, links). On other websites, the page's address, title, visible words, links, ads, whether it has a password or card box and where that box sends what you type, and the link you click plus the ad around it. When you are about to pay, the same page information plus the words on the button you clicked ("Place order"). Never anything you type: not your card number, security code, expiry date, bank details, or name. The transaction check runs entirely on your computer, saves nothing, sends nothing, and needs no new permission. If you press "This is a false alarm" on one of its cards, only the website's name, the verdict, and the reasons shown are saved, on this computer, as for every other warning.
 
 **What it sends:** nothing about what you read or visit, by default. Every check happens inside your own browser, and the extension has no server. There are two optional online lists, both **off until you turn them on** in Settings, and you can use either or both:
-- **Free list (Phishing.Database):** Granblock downloads a public list of phishing website names (about 10 MB, once a day, from GitHub) and checks it **on your computer**. The websites you visit are never sent. GitHub only sees that your computer downloaded the list.
-- **Google Safe Browsing**, with your own free key from Google: for each website you open, and the links in an open Gmail email, Granblock scrambles the address into fingerprints (SHA-256 hashes) and sends Google only the **first 4 bytes** of each, which many unrelated addresses share; Google answers with the listed addresses that start the same way and Granblock compares the rest on your computer. The address itself, page contents, and anything you type are never sent. Google can still see your computer's address and your key. Your key is saved only on this computer and is never in the code.
+- **Free list (Phishing.Database):** Geras downloads a public list of phishing website names (about 10 MB, once a day, from GitHub) and checks it **on your computer**. The websites you visit are never sent. GitHub only sees that your computer downloaded the list.
+- **Google Safe Browsing**, with your own free key from Google: for each website you open, and the links in an open Gmail email, Geras scrambles the address into fingerprints (SHA-256 hashes) and sends Google only the **first 4 bytes** of each, which many unrelated addresses share; Google answers with the listed addresses that start the same way and Geras compares the rest on your computer. The address itself, page contents, and anything you type are never sent. Google can still see your computer's address and your key. Your key is saved only on this computer and is never in the code.
 
 Details: [`docs/threat-intelligence.md`](docs/threat-intelligence.md).
 

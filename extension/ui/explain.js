@@ -132,7 +132,7 @@ const Explain = (() => {
   const describeCost = (kind, cost, now) => (kind === 'loan' ? describeLoan(cost) : describeSubscription(cost, now));
   // After "Remind me". answer = { remindOn } from the service worker, or null if it couldn't be saved.
   const describeSaved = answer => (answer
-    ? card('SAVED ON THIS COMPUTER', answer.remindOn ? `We'll remind you on ${day(answer.remindOn)}` : 'Added to your subscriptions', [answer.remindOn ? 'You\'ll see it on that day, or the next time you use Chrome before the charge.' : 'You can see them all, and what they cost a year, from the Granblock button.'], '', 'low')
+    ? card('SAVED ON THIS COMPUTER', answer.remindOn ? `We'll remind you on ${day(answer.remindOn)}` : 'Added to your subscriptions', [answer.remindOn ? 'You\'ll see it on that day, or the next time you use Chrome before the charge.' : 'You can see them all, and what they cost a year, from the Geras button.'], '', 'low')
     : card('NOT SAVED', 'We couldn\'t save this reminder', ['Write the date on your calendar instead.'], '', 'medium'));
   const describeReminder = () => card('REMINDER', 'A subscription is about to charge you', ['Look now, while you can still cancel it.'], '', 'medium');
 

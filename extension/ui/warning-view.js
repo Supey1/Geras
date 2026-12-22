@@ -63,11 +63,11 @@ const WarningView = (() => {
     let reading = false;
     const resetRead = () => { read.setAttribute('aria-pressed', 'false'); read.textContent = '🔊 Read to me'; };
     const toggleReading = () => {
-      if (reading) { GranblockSpeech.stop(); return; }
+      if (reading) { GerasSpeech.stop(); return; }
       reading = true;
       read.setAttribute('aria-pressed', 'true');
       read.textContent = '⏹ Stop reading';
-      GranblockSpeech.speak(Explain.spokenText(model), {
+      GerasSpeech.speak(Explain.spokenText(model), {
         rate: options.speechRate,
         onEnd: ok => {
           reading = false;

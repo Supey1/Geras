@@ -97,7 +97,7 @@ async function openFakeGmail({ context }) {
   return page;
 }
 const panel = page => page.evaluate(() => {
-  const host = document.getElementById('email-anti-scam-warning');
+  const host = document.getElementById('geras-warning');
   if (!host) return null;
   const root = host.shadowRoot;
   return { label: root.querySelector('.label').textContent, headline: root.querySelector('h1').textContent, text: root.querySelector('.card').innerText.replace(/\s+/g, ' ') };
@@ -137,7 +137,7 @@ test('fake Gmail: the panel explains why, shows the sender, and where links real
 test('fake Gmail: a hidden-destination link is stopped by the click guard, and the email stays open', async env => {
   const page = await openFakeGmail(env);
   await pick(page, 'Fake bank');
-  await page.evaluate(() => document.getElementById('email-anti-scam-warning').remove());
+  await page.evaluate(() => document.getElementById('geras-warning').remove());
   const [popup] = await Promise.all([env.context.waitForEvent('page'), page.click('div.a3s a')]);
   await popup.waitForURL(/\/ui\/warning\.html/);
   assert.ok(!env.reached('secure-review.example'));
@@ -149,15 +149,15 @@ test('fake Gmail: a hidden-destination link is stopped by the click guard, and t
 test('fake Gmail: closing the email removes the panel; "Got it" leaves a button to bring it back', async env => {
   const page = await openFakeGmail(env);
   await pick(page, 'Normal email');
-  await page.evaluate(() => [...document.getElementById('email-anti-scam-warning').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Got it').click());
+  await page.evaluate(() => [...document.getElementById('geras-warning').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Got it').click());
   assert.strictEqual(await panel(page), null);
-  assert.ok(await page.evaluate(() => !!document.getElementById('email-anti-scam-chip')), 'a reopen button should remain');
-  await page.evaluate(() => document.getElementById('email-anti-scam-chip').shadowRoot.querySelector('button').click());
+  assert.ok(await page.evaluate(() => !!document.getElementById('geras-chip')), 'a reopen button should remain');
+  await page.evaluate(() => document.getElementById('geras-chip').shadowRoot.querySelector('button').click());
   assert.strictEqual((await panel(page)).label, 'NO WARNING SIGNS');
   await page.click('#close');
   await page.waitForTimeout(900);
   assert.strictEqual(await panel(page), null);
-  assert.ok(await page.evaluate(() => !document.getElementById('email-anti-scam-chip')));
+  assert.ok(await page.evaluate(() => !document.getElementById('geras-chip')));
   await page.close();
 });
 

@@ -26,7 +26,7 @@ const openOptions = async env => {
   return page;
 };
 const readCard = page => page.evaluate(() => {
-  const host = document.getElementById('email-anti-scam-warning');
+  const host = document.getElementById('geras-warning');
   if (!host) return null;
   const root = host.shadowRoot;
   const reasonText = li => [...li.childNodes].filter(n => n.nodeName !== 'STRONG').map(n => n.textContent).join('');
@@ -87,11 +87,11 @@ test('on the page itself (the in-page card), automatic reading also starts witho
   await setSettings(env, { readAloud: 'auto' });
   const page = await env.context.newPage();
   await page.goto(env.secure + 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 6000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 6000 });
   // No voice in the test browser, so it can't actually speak: the button must have moved on from "Read to me",
   // which only happens if reading was really attempted. (Before the fix it never was.)
   await page.waitForFunction(() => {
-    const t = [...document.getElementById('email-anti-scam-warning').shadowRoot.querySelectorAll('button')].map(b => b.textContent).join('|');
+    const t = [...document.getElementById('geras-warning').shadowRoot.querySelectorAll('button')].map(b => b.textContent).join('|');
     return !/Read to me/.test(t);
   }, null, { timeout: 6000 });
   const card = await readCard(page);
@@ -102,7 +102,7 @@ test('on the page itself (the in-page card), automatic reading also starts witho
 test('with "button" (the default) nothing reads until the button is pressed', wrap(async env => {
   const page = await env.context.newPage();
   await page.goto(env.secure + 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 6000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 6000 });
   await page.waitForTimeout(1500);
   assert.match((await readCard(page)).readButton, /Read to me/);
   await page.close();
@@ -130,7 +130,7 @@ test('the three speeds are far apart, and the settings page and "Test the voice"
 test('ordinary websites show a card with reasons, not only Gmail: a gentle one for weak signs, a stop for strong ones', wrap(async env => {
   const weak = await env.context.newPage();
   await weak.goto(env.secure + 'fake-webpage.html');
-  await weak.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 6000 });
+  await weak.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 6000 });
   const gentle = await readCard(weak);
   assert.strictEqual(gentle.label, 'BE CAREFUL');
   assert.ok(gentle.reasons.length >= 1 && gentle.reasons.every(r => r.length > 10), 'the reasons are listed');
@@ -139,7 +139,7 @@ test('ordinary websites show a card with reasons, not only Gmail: a gentle one f
 
   const strong = await env.context.newPage();
   await strong.goto(env.secure + 'fake-login.html');
-  await strong.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 6000 });
+  await strong.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 6000 });
   const stop = await readCard(strong);
   assert.strictEqual(stop.label, 'CAUTION');
   assert.ok(stop.reasons.length >= 1);
@@ -183,12 +183,12 @@ async function openFakeGmailWithChip(env) {
   await page.waitForTimeout(600);
   await page.click('#buttons button:has-text("Normal email")');
   await page.waitForTimeout(900);
-  await page.evaluate(() => [...document.getElementById('email-anti-scam-warning').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Got it').click());
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-chip'));
+  await page.evaluate(() => [...document.getElementById('geras-warning').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Got it').click());
+  await page.waitForFunction(() => !!document.getElementById('geras-chip'));
   return page;
 }
-const chipBox = page => page.evaluate(() => { const r = document.getElementById('email-anti-scam-chip').shadowRoot.querySelector('button').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
-const panelOpen = page => page.evaluate(() => !!document.getElementById('email-anti-scam-warning'));
+const chipBox = page => page.evaluate(() => { const r = document.getElementById('geras-chip').shadowRoot.querySelector('button').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+const panelOpen = page => page.evaluate(() => !!document.getElementById('geras-warning'));
 
 test('Gmail: pressing on the Safety check button and dragging moves it, without opening the panel', wrap(async env => {
   await env.worker.evaluate(() => chrome.storage.local.remove('chipPosition'));

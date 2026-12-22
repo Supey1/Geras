@@ -23,7 +23,7 @@
 
 (function () {
   'use strict';
-  const core = globalThis.GranblockCore = globalThis.GranblockCore || {};
+  const core = globalThis.GerasCore = globalThis.GerasCore || {};
 
   const MONEY = '\\$\\s?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d{1,6}(?:\\.\\d{1,2})?)';
   const SPAN = '(?:[^.!?]|\\.\\d)'; // within one sentence ("$39.99" doesn't end it)

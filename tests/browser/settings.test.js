@@ -39,7 +39,7 @@ async function openPopup(env, page) {
   return popup;
 }
 const cardOf = page => page.evaluate(() => {
-  const host = document.getElementById('email-anti-scam-warning');
+  const host = document.getElementById('geras-warning');
   return host ? host.shadowRoot.querySelector('.card').innerText.replace(/\s+/g, ' ') : null;
 });
 const popupText = popup => popup.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
@@ -74,7 +74,7 @@ test('popup on a page Chrome does not allow: says so instead of claiming protect
 
 test('turning protection off from the popup really stops checking, blocking, and click guarding', async env => {
   const page = await openPage(env, 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
   const popup = await openPopup(env, page);
   await popup.getByRole('button', { name: 'Turn protection off' }).click();
   await settle(popup);
@@ -97,7 +97,7 @@ test('turning protection off from the popup really stops checking, blocking, and
   await settle(popup);
   assert.match(await popupText(popup), /Yes, protection is on/);
   const again = await openPage(env, 'fake-login.html');
-  await again.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
+  await again.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
   assert.strictEqual(await (await worker(env)).evaluate(() => chrome.action.getBadgeText({})), '');
   assert.ok((await (await worker(env)).evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).length > 0, 'blocking rules are back');
   for (const p of [popup, page, fresh, again]) await p.close();
@@ -105,7 +105,7 @@ test('turning protection off from the popup really stops checking, blocking, and
 
 test('"Turn off for this website" stops checking that site right away, and can be turned back on', async env => {
   const page = await openPage(env, 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
   const popup = await openPopup(env, page);
   await popup.getByRole('button', { name: 'Turn off for this website' }).click();
   await settle(popup);
@@ -133,15 +133,15 @@ test('"only websites I choose": nothing is checked until a site is chosen', asyn
   assert.match(await popupText(popup), /only some websites/);
   await popup.getByRole('button', { name: 'Check this website' }).click();
   await settle(popup);
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
   assert.deepStrictEqual((await getSettings(env)).onSites, ['localhost']);
   await popup.close(); await page.close();
 });
 
 test('"Check this page again" brings a hidden warning back', async env => {
   const page = await openPage(env, 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
-  await page.evaluate(() => [...document.getElementById('email-anti-scam-warning').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Hide').click());
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
+  await page.evaluate(() => [...document.getElementById('geras-warning').shadowRoot.querySelectorAll('button')].find(b => b.textContent === 'Hide').click());
   assert.strictEqual(await cardOf(page), null);
   const popup = await openPopup(env, page);
   await popup.getByRole('button', { name: 'Check this page again' }).click();
@@ -160,7 +160,7 @@ async function openFakeGmail(env) {
   await page.waitForTimeout(500);
   return page;
 }
-const gmailPanel = page => page.evaluate(() => !!document.getElementById('email-anti-scam-warning'));
+const gmailPanel = page => page.evaluate(() => !!document.getElementById('geras-warning'));
 
 test('Gmail switch: off means emails are not checked and the popup says so; on brings it back', async env => {
   await setSettings(env, { checkEmail: false });
@@ -172,7 +172,7 @@ test('Gmail switch: off means emails are not checked and the popup says so; on b
   assert.match(await popupText(popup), /No, Gmail emails are not being checked/);
 
   await setSettings(env, { checkEmail: true });
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
   await popup.reload(); await popup.waitForTimeout(500);
   assert.match(await popupText(popup), /Yes\. Emails you open in Gmail are being checked/);
   await popup.close(); await page.close();
@@ -184,8 +184,8 @@ for (const [size, px] of [['normal', 20], ['large', 24], ['xlarge', 28]]) {
   test(`text size "${size}" makes the warning ${px}px`, async env => {
     await setSettings(env, { textSize: size });
     const page = await openPage(env, 'fake-login.html');
-    await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
-    const fontSize = await page.evaluate(() => getComputedStyle(document.getElementById('email-anti-scam-warning').shadowRoot.querySelector('.card')).fontSize);
+    await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
+    const fontSize = await page.evaluate(() => getComputedStyle(document.getElementById('geras-warning').shadowRoot.querySelector('.card')).fontSize);
     assert.strictEqual(fontSize, `${px}px`);
     await page.close();
   });
@@ -193,13 +193,13 @@ for (const [size, px] of [['normal', 20], ['large', 24], ['xlarge', 28]]) {
 
 test('read aloud "off" hides the Read to me button; the default shows it', async env => {
   let page = await openPage(env, 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
-  const has = p => p.evaluate(() => [...document.getElementById('email-anti-scam-warning').shadowRoot.querySelectorAll('button')].some(b => /Read to me/.test(b.textContent)));
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
+  const has = p => p.evaluate(() => [...document.getElementById('geras-warning').shadowRoot.querySelectorAll('button')].some(b => /Read to me/.test(b.textContent)));
   assert.strictEqual(await has(page), true);
   await page.close();
   await setSettings(env, { readAloud: 'off' });
   page = await openPage(env, 'fake-login.html');
-  await page.waitForFunction(() => !!document.getElementById('email-anti-scam-warning'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !!document.getElementById('geras-warning'), null, { timeout: 5000 });
   assert.strictEqual(await has(page), false);
   await page.close();
 });
@@ -302,7 +302,7 @@ test('settings page: websites are added in plain words, bad entries are explaine
 test('settings page: explains what is and is not checked, in plain words', async env => {
   const page = await openOptions(env);
   const text = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
-  assert.match(text, /What Granblock checks/);
+  assert.match(text, /What Geras checks/);
   assert.match(text, /What it cannot check/);
   assert.match(text, /text messages, phone calls/);
   assert.match(text, /does not mean something is safe/);

@@ -27,7 +27,7 @@
     lastSignature = signature;
     dismissed.add(signature); // "Hide" keeps it hidden until something new is found
 
-    EmailAntiScamPanel.showWarning({
+    GerasPanel.showWarning({
       result,
       modal: false,
       onBack: leave,
@@ -68,7 +68,7 @@
     if (!scanner) return;
     scanner.stop();
     scanner = null;
-    EmailAntiScamPanel.close();
+    GerasPanel.close();
   }
 
   // Check this website only if the person's settings say so.

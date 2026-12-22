@@ -1,9 +1,9 @@
 // gmail.js: connects the Gmail adapter to the shared analyzer and the warning interface.
 // No scam logic here: evidence in from gmail-adapter.js, a result from checkEmail() (rules.js), words from Explain.
 //
-// EmailAntiScamGmail.currentResult is the open email's result: click-guard.js stops any link
+// GerasGmail.currentResult is the open email's result: click-guard.js stops any link
 // inside an email that looks like a scam.
-const EmailAntiScamGmail = { currentResult: null };
+const GerasGmail = { currentResult: null };
 
 (() => {
   'use strict';
@@ -42,7 +42,7 @@ const EmailAntiScamGmail = { currentResult: null };
   }
 
   function show(evidence, result) {
-    EmailAntiScamPanel.showWarning({
+    GerasPanel.showWarning({
       result,
       modal: false,
       extras: extrasFor(evidence, result),
@@ -84,22 +84,22 @@ const EmailAntiScamGmail = { currentResult: null };
       watcher = GmailAdapter.start({
         onEvidence(evidence) {
           const result = checkEmail(evidence);
-          EmailAntiScamGmail.currentResult = result;
+          GerasGmail.currentResult = result;
           show(evidence, result);
           lookUpLinks(evidence).then(lookup => {
-            if (!lookup || !watcher || EmailAntiScamGmail.currentResult !== result) return; // another email was opened meanwhile
+            if (!lookup || !watcher || GerasGmail.currentResult !== result) return; // another email was opened meanwhile
             const better = checkEmail(evidence, { lookup });
-            EmailAntiScamGmail.currentResult = better;
+            GerasGmail.currentResult = better;
             show(evidence, better);
           });
         },
-        onClear() { EmailAntiScamGmail.currentResult = null; EmailAntiScamPanel.close({ removeChip: true }); },
+        onClear() { GerasGmail.currentResult = null; GerasPanel.close({ removeChip: true }); },
       });
     } else if (watcher) {
       watcher.stop();
       watcher = null;
-      EmailAntiScamGmail.currentResult = null;
-      EmailAntiScamPanel.close({ removeChip: true });
+      GerasGmail.currentResult = null;
+      GerasPanel.close({ removeChip: true });
     }
   }
   Settings.ready.then(apply);
