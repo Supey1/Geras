@@ -69,6 +69,8 @@ for (const url of ['https://news.example/', 'https://mail.google.com/']) assert.
 assert.strictEqual(Settings.shouldAskBeforeSending(s(), 'chase.com'), true);
 assert.strictEqual(Settings.shouldAskBeforeSending(s({ checkMoney: false }), 'chase.com'), false);
 assert.strictEqual(Settings.shouldAskBeforeSending(s({ offSites: ['chase.com'] }), 'chase.com'), false);
+assert.strictEqual(Settings.shouldShowCosts(s(), 'shop.example'), true);
+assert.strictEqual(Settings.shouldShowCosts(s({ checkCosts: false }), 'shop.example'), false);
 // Website access Chrome hasn't given (yet): the popup says so instead of "Yes" or "reload".
 const withAccess = (access, url) => PopupStatus.describePage({ settings: s(), url, reply: yes, access });
 assert.strictEqual(withAccess('all', 'https://news.example/').state, 'yes');

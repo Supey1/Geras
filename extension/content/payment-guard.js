@@ -32,29 +32,10 @@
 
   // Words on buttons that mean "pay now". Matched on the button's own label only.
   const PAY_WORDS = /\b(place (your |my )?order|pay now|pay (securely|today)|pay \$?\s?\d[\d,.]*|buy (it )?now|complete (your |my )?(purchase|order|payment|checkout)|submit (your )?(payment|order)|confirm (and pay|(your )?(order|purchase|payment))|make (a )?payment|send payment|proceed to payment|checkout now|finish (order|purchase)|pay with card)\b/i;
-  const MAX_LABEL = 80;
+  const { label, buttonOf, onlyNavigates, notTooSoon } = PageButtons;
 
   let fieldWarned = false;   // the card-box card shows once per page
   let passing = null;        // the one click or submit the person chose to continue with
-
-  const label = el => {
-    const text = el.localName === 'input' ? (el.value || el.getAttribute('aria-label') || '') : (el.getAttribute('aria-label') || el.textContent || '');
-    return text.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
-  };
-
-  // The button (or button-like link) a click is on, and its words.
-  function buttonOf(event) {
-    for (const node of event.composedPath()) {
-      if (!node || node.nodeType !== Node.ELEMENT_NODE) continue;
-      if (node.id === 'email-anti-scam-warning') return null; // our own card
-      const isButton = node.localName === 'button' || node.getAttribute('role') === 'button' || node.localName === 'a' ||
-        (node.localName === 'input' && /^(submit|button|image)$/i.test(node.type));
-      if (!isButton) continue;
-      const words = label(node);
-      return { el: node, words };
-    }
-    return null;
-  }
 
   const hasPaymentField = root => !!root && [...root.querySelectorAll('input')].some(PageScanner.isPaymentField);
   const active = () => Settings.shouldCheckPayments(Settings.current, location.hostname);
@@ -83,22 +64,11 @@
   const ASK_AGAIN_MS = 30 * 60 * 1000;
   let askedAt = -Infinity; // when the person last said "no, nobody is telling me to" on this page
 
-  // A link that only opens another page ("Send money" in a bank's menu) sends nothing yet.
-  const onlyNavigates = el => el.localName === 'a' && el.hasAttribute('href') && !/^(#|javascript:)/i.test(el.getAttribute('href').trim());
-
   function moneyMove(button, toldToSend) {
     return checkMoneyMove({
       pageUrl: location.href, pageTitle: document.title, buttonText: button.words, toldToSend,
       mainHeadings: [...document.querySelectorAll('h1')].slice(0, 3).map(h => h.textContent.replace(/\s+/g, ' ').trim().slice(0, 200)),
     });
-  }
-
-  // Many people double-click everything. The second click must never land on a "continue" button
-  // that has just appeared: too soon, it only closes the card, and nothing is sent.
-  const TOO_SOON_MS = 700;
-  function notTooSoon(fn) {
-    const shown = Date.now();
-    return () => { if (Date.now() - shown > TOO_SOON_MS) fn(); };
   }
 
   function askBeforeSending(button, move, resume) {

@@ -31,6 +31,8 @@
     $('checkPayments').disabled = !s.enabled;
     $('checkMoney').checked = s.checkMoney;
     $('checkMoney').disabled = !s.enabled;
+    $('checkCosts').checked = s.checkCosts;
+    $('checkCosts').disabled = !s.enabled;
     for (const name of ['siteMode', 'readAloud', 'textSize']) for (const r of radios(name)) r.checked = r.value === s[name];
     $('speechSpeed').value = s.speechSpeed;
 
@@ -61,6 +63,8 @@
   $('checkEmail').addEventListener('change', e => update({ checkEmail: e.target.checked }));
   $('checkPayments').addEventListener('change', e => update({ checkPayments: e.target.checked }));
   $('checkMoney').addEventListener('change', e => update({ checkMoney: e.target.checked }));
+  $('checkCosts').addEventListener('change', e => update({ checkCosts: e.target.checked }));
+  $('my-subscriptions').addEventListener('click', () => { chrome.tabs.create({ url: chrome.runtime.getURL('ui/subscriptions.html') }); });
   $('money-help').addEventListener('click', () => { chrome.tabs.create({ url: chrome.runtime.getURL('ui/money-help.html') }); });
   for (const name of ['siteMode', 'readAloud', 'textSize']) for (const r of radios(name)) r.addEventListener('change', () => update({ [name]: r.value }));
   $('speechSpeed').addEventListener('change', e => update({ speechSpeed: e.target.value }));
@@ -94,6 +98,16 @@
     await chrome.storage.local.remove('falseAlarms');
     await renderReports();
     saved('Reports deleted.');
+  });
+
+  let deleteArmed = false;
+  $('clear-subscriptions').addEventListener('click', async () => {
+    const button = $('clear-subscriptions');
+    const reset = () => { deleteArmed = false; button.textContent = 'Delete my subscriptions list'; };
+    if (!deleteArmed) { deleteArmed = true; button.textContent = 'Click again to delete the list'; setTimeout(reset, 5000); return; }
+    await chrome.storage.local.remove(['subscriptions', 'reminderShownAt']);
+    reset();
+    saved('Subscriptions list deleted.');
   });
 
   // Two clicks, so a slip of the finger can't wipe the settings.

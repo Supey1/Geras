@@ -41,7 +41,7 @@ const WarningView = (() => {
   //   destination: a line (or array of lines) shown above the reasons, such as what a link says and where it really goes,
   //   corner: true for a small card in the corner instead of a centered one,
   //   continueLabel: text of the continue button (default "I understand the risk. Continue anyway"),
-  //   links: [{ label, onClick }] extra quiet buttons,
+  //   links: [{ label, onClick }] extra quiet buttons ({ label, close: true } just closes the card, through onClose),
   //   onBack, onContinue (only used when model.canContinue), onReport (optional), onHide (optional)
   // }
   // Returns { card, primary, startReading } where primary is the button to focus.
@@ -91,7 +91,7 @@ const WarningView = (() => {
     if (model.canContinue && options.onContinue) {
       secondary.push(el('button', { class: 'quiet', text: options.continueLabel || 'I understand the risk. Continue anyway', onclick: () => options.onContinue() }));
     }
-    for (const link of options.links || []) secondary.push(el('button', { class: 'quiet', text: link.label, onclick: () => link.onClick() }));
+    for (const link of options.links || []) secondary.push(el('button', { class: 'quiet', text: link.label, onclick: () => (link.close ? options.onClose && options.onClose() : link.onClick()) }));
     if (options.onHide) secondary.push(el('button', { class: 'quiet', text: 'Hide', onclick: () => options.onHide() }));
 
     const card = el('div', {

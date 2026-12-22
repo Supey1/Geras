@@ -41,6 +41,15 @@ Most warnings ask whether a *website* is fake. The costliest scams use real ones
 - **"I already sent money"** (on that card, in the toolbar popup, and in Settings) opens a page with what to do right now, by how you paid, including who to call. It can be read aloud or printed.
 - It reads only the button's words, the page's title and headings, and the address. The amount, who it goes to, and your answer are never saved or sent. Turn it off in Settings ("Ask me before I send money or buy gift cards").
 
+**What does it really cost?**
+
+Honest websites can still hide the price in small print. These cards state facts and never call anyone a scam:
+- **Subscriptions:** "Free for 7 days, then $39.99 every month. That is about $480 a year." The card appears when the page has a card box, or once when you press "Start free trial". **Remind me** saves it, and Granblock reminds you two days before the trial ends (one day for trials of three days or less).
+- **My subscriptions** (in the toolbar popup and Settings) lists what you saved or added yourself, what it all costs a year, and which one is about to charge you. Granblock can't cancel anything for you: it opens the company's website and tells you the steps.
+- **Loans:** "Borrow $500, pay back $575. That is about 391% a year. Credit cards are usually between 12% and 30%." It works out the yearly rate from the words on the page (payday loans, installment loans, rent-to-own).
+- If the page isn't clear, it says so or shows nothing. It never guesses a number.
+- The reminder is a card on the next page you open, not a pop-up from your computer. It doesn't name the subscription, because the website under it could read the card. Turn all of this off in Settings ("Show me what subscriptions and loans really cost").
+
 **On every website:**
 - **Before a click:** checks where the link really goes and, for ads, what the ad says
   - links that pretend to be a company (`paypal.com.fake-domain.example`, `paypal.com@evil.example`, `paypa1-secure.xyz` when the link names PayPal), or whose words show a company's real website but go somewhere else
@@ -145,6 +154,9 @@ Every warning comes from a rule a person can read and understand, so the extensi
 | `extension/content/page-scanner.js`, `ad-signals.js` | Collect evidence from webpages (text, links, form metadata, ads), including content added later. Never read typed values |
 | `extension/content/click-guard.js` | Stops a risky link click before the browser navigates |
 | `extension/content/payment-guard.js` | The transaction check: notices the moment someone is about to pay and shows the threat-level card (rules in `extension/core/payment-rules.js`, known stores in `extension/data/stores.js`) |
+| `extension/content/cost-guard.js`, `reminders.js` | Show what a subscription or loan really costs (rules in `extension/core/cost-rules.js`), and the reminder before a trial ends |
+| `extension/subscriptions.js`, `extension/ui/subscriptions.html`, `subscriptions-page.js` | The saved list: dates, reminders, yearly total, and the "My subscriptions" page |
+| `extension/content/buttons.js` | Reading a button's words, shared by the payment and cost cards |
 | `extension/content/gmail-adapter.js`, `gmail.js` | Read the open Gmail email (all Gmail selectors live in the adapter) and show the panel |
 | `extension/page.js` | Connects the scanner, the checks, and the warning card on ordinary webpages |
 | `extension/ui/warning.html`, `warning.js` | The extension's own warning page: a website can't remove or fake it |
@@ -177,6 +189,7 @@ The scam checks:
 - `screens.test.js` checks what each screen gets from the checks (pages with ads, clicks, emails, and when a person is stopped).
 - `service-worker.test.js` checks threat lookups, the blocking rules Chrome gets (normal addresses are never blocked), the warning page messages, and the on/off switch.
 - `contract.test.js` checks the shared fixtures against the contract.
+- `cost.test.js` checks what subscriptions and loans cost: the numbers read from the page, the yearly rate against the standard loan formula and the FTC and CFPB's own payday example, pages where it must say nothing, and the reminder dates. Its browser twin is `tests/browser/cost.test.js`.
 - `payment.test.js` checks the transaction check: every threat level, every scam sign alone and soft signs together, the three demo checkouts, and that a typed value can never reach a result. Its browser twin, `tests/browser/payment.test.js`, clicks through the three checkouts in real Chromium and checks that a test card number typed into every box never reaches the extension's storage, messages, or any request.
 
 The screens: `explain.test.js` (the warning's words), `settings.test.js` (settings and the popup), `scanner-merge.test.js`, `usability-score.test.js`, and the real-browser tests in `tests/browser/`: blocking (known dangerous websites, a fresh install without website access, a browser restart), the scanner, the click guard, ads, Gmail, settings, every practice page (`systematic`), the click-protection matrix, and performance. The browser tests load the real extension into Chromium; most of them use a copy that already has website access, because Chrome's own "Allow" prompt can't be clicked by a test.
@@ -210,6 +223,7 @@ Be honest about what these mean: we wrote these examples ourselves, alongside th
 - **Hand-picked lists:** email services and ad networks, companies and their official websites, and website endings (`core/url-normalizer.js` knows common two-part endings and free hosting sites, not the full Public Suffix List). Check each company entry against the company's own website.
 - **"Before you send money"** recognizes a hand-picked list of banks and money services (`extension/data/money-services.js`), and clear words like "Send money" anywhere else. A button that just says "Send" or "Continue" at a bank that isn't listed isn't noticed, and neither is anything in a bank's phone app or over the phone. It relies on an honest answer: a scammer who is still on the phone can coach someone to press "No".
 - **The "I already sent money" page** is for the United States. Its phone numbers and steps were checked in December 2026 and must be checked again before each release.
+- **"What does it really cost?"** reads English words and US dollars, and we wrote the example pages ourselves. It has not been measured on real checkout or loan pages. It misses prices shown only in a picture, in another website's frame, or on a later page, and fees the page doesn't mention. A reminder appears only if you use Chrome, with website access on, in the days before the charge, so put anything expensive on a calendar too.
 - **The transaction check** knows a hand-picked list of big stores (`extension/data/stores.js`); every other store gets at least MEDIUM, even a good one. It notices a payment from the pay button's words, a card box, or a form with a card box, so a payment a website takes with its own script, or a final button with other words ("Continue"), may get no card. Card boxes inside another website's frame (most card processors) can't be seen, but the page's own pay button still can. It can't tell how **new** a website is: that needs an online lookup, and the transaction check sends nothing anywhere. "Too good" prices are recognized from words like "90% off" or "liquidation sale", not by knowing what things cost. Known stores' own websites are trusted like the companies' own websites: only the known-dangerous list and an unsecured page count there.
 - Rules can't catch every scam, especially new tricks, and scammers can avoid our exact wording.
 - Chrome only. It can't see text messages, phone calls, or other apps on the computer.
@@ -239,7 +253,7 @@ Be honest about what these mean: we wrote these examples ourselves, alongside th
 
 Details: [`docs/threat-intelligence.md`](docs/threat-intelligence.md).
 
-**What it saves, on your computer only:** your settings, updates to the known-dangerous list, and the "This is a false alarm" reports you choose to send during testing (the website's name, the verdict, up to five reasons shown, where, and the time; the last 100). You can save or delete the reports in Settings. No browsing history.
+**What it saves, on your computer only:** your settings, updates to the known-dangerous list, and the "This is a false alarm" reports you choose to send during testing (the website's name, the verdict, up to five reasons shown, where, and the time; the last 100). You can save or delete the reports in Settings. If you press **Remind me** or add a subscription yourself, it also saves that list: the name or website, the price, how often it charges, and the date (up to 100). Nothing is added unless you press the button, it is never sent anywhere, and you can delete it in Settings. No browsing history.
 
 **Permissions it asks for, and why.** At install, only the four without website access. Website access is asked for on the welcome page, can be all websites or Gmail only, and can be taken back at any time; without it, known dangerous websites are still blocked.
 
@@ -250,7 +264,7 @@ Details: [`docs/threat-intelligence.md`](docs/threat-intelligence.md).
 | Access to `raw.githubusercontent.com` (optional) | Only when you turn on the free list | To download the Phishing.Database list. Taken back when you turn it off. |
 | `unlimitedStorage` | At install | The free list has about 400,000 website names, more than Chrome's default storage allowance. Kept on this computer only. |
 | `declarativeNetRequest` | At install | To have Chrome block known dangerous websites before they load. Chrome does this matching itself; the extension doesn't see your browsing history. Chrome shows this as "block content on any page." |
-| `storage` | At install | To keep your settings, the known-dangerous list, and false-alarm reports on this computer. |
+| `storage` | At install | To keep your settings, the known-dangerous list, your subscriptions list, and false-alarm reports on this computer. |
 | `scripting` | At install | To start or stop checking pages when you give or take back website access, or turn protection off. |
 | `tts` | At install | To read a warning out loud with your computer's own voices, at the speed you choose, including when "Read warnings out loud on their own" is on. Nothing is recorded or sent anywhere. |
 

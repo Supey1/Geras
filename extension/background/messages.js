@@ -13,6 +13,9 @@
 //   CONTINUE             the person chose "continue" on the warning page: checked again here,
 //                        and never allowed for a known dangerous website         -> { ok }
 //   OPEN_MONEY_HELP      open the "I already sent money" page (ui/money-help.html)  -> { ok }
+//   SAVE_SUBSCRIPTION    the person pressed "Remind me" on a cost card          -> { ok, remindOn }
+//   REMINDER_DUE         is a subscription about to charge? (yes at most every few hours) -> { due }
+//   OPEN_SUBSCRIPTIONS   open the person's list (ui/subscriptions.html)         -> { ok }
 //   REPORT_FALSE_ALARM   save a "this is a false alarm" report on this computer   -> { ok }
 // Anything else gets { type: "ERROR" }.
 //
@@ -36,6 +39,9 @@
   if (typeof require !== 'undefined' && !bg.threatLookup) require('./threat-lookup.js');
   if (typeof require !== 'undefined' && !bg.domainFeed) require('./domain-feed.js');
   if (typeof require !== 'undefined' && !bg.contentScripts) require('./content-scripts.js');
+
+  const Subs = typeof Subscriptions !== 'undefined' ? Subscriptions : require('../subscriptions.js');
+  const REMIND_EVERY_MS = 4 * 60 * 60 * 1000;
 
   const SCHEMA_VERSION = 1;
 
@@ -188,6 +194,16 @@
       try { return typeof url === 'string' && /^https?:$/.test(new URL(url).protocol); } catch (e) { return false; }
     }
 
+    async function openOurPage(page, sender) {
+      if (!sender || !sender.tab) return { ok: false };
+      try {
+        await deps.tabs.create({ url: `${deps.extensionOrigin}${page}`, active: true, index: sender.tab.index + 1, openerTabId: sender.tab.id });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false };
+      }
+    }
+
     const handlers = {
       async LOOKUP_URL(message) {
         if (typeof message.url !== 'string' || !message.url) return fail('LOOKUP_URL needs a url');
@@ -287,16 +303,29 @@
         }
       },
 
-      // "I already sent money" on a warning card: open the help page in its own tab.
-      // Always the same page of ours; nothing in the message is used.
-      async OPEN_MONEY_HELP(message, sender) {
-        if (!sender || !sender.tab) return { ok: false };
-        try {
-          await deps.tabs.create({ url: `${deps.extensionOrigin}ui/money-help.html`, active: true, index: sender.tab.index + 1, openerTabId: sender.tab.id });
-          return { ok: true };
-        } catch (e) {
-          return { ok: false };
-        }
+      // A card's button opens one of our own pages in its own tab. Nothing in the message is used.
+      OPEN_MONEY_HELP: (message, sender) => openOurPage('ui/money-help.html', sender),
+      OPEN_SUBSCRIPTIONS: (message, sender) => openOurPage('ui/subscriptions.html', sender),
+
+      // Saved only because the person pressed the button. The website is the one the message came
+      // from, never one named in the message, so a page can't add another company to the list.
+      async SAVE_SUBSCRIPTION(message, sender) {
+        const s = message.subscription && typeof message.subscription === 'object' ? message.subscription : null;
+        if (!s || !sender || !sender.tab || !isWebAddress(sender.url)) return { ok: false };
+        const days = Number.isInteger(s.trialDays) && s.trialDays >= 1 && s.trialDays <= 370 ? s.trialDays : null;
+        const host = new URL(sender.url).hostname.replace(/^www\./, '');
+        const charge = s.trial === true && days ? now() + days * Subs.DAY : null;
+        const list = Subs.add(await deps.storage.get('subscriptions'), { host, name: host, price: s.price, period: s.period, trial: s.trial === true, nextCharge: charge }, now());
+        await deps.storage.set({ subscriptions: list });
+        const item = list.find(i => i.id === host);
+        return { ok: !!item, remindOn: item && charge ? Subs.remindAt(charge, item) : null };
+      },
+
+      async REMINDER_DUE() {
+        const due = Subs.due(await deps.storage.get('subscriptions'), now());
+        if (!due.length || now() - ((await deps.storage.get('reminderShownAt')) || 0) < REMIND_EVERY_MS) return { due: false };
+        await deps.storage.set({ reminderShownAt: now() });
+        return { due: true };
       },
 
       // Kept on this computer only, for the testing period: the website's name, what we said,

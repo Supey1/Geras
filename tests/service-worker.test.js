@@ -98,6 +98,7 @@ function fakeScripting() {
     get scripts() { return scripts; },
   };
 }
+const DAY = 24 * 60 * 60 * 1000;
 const ALL = ['http://*/*', 'https://*/*'];
 const GMAIL_ONLY = ['https://mail.google.com/*'];
 
@@ -432,6 +433,34 @@ test('OPEN_MONEY_HELP opens only our own help page, whatever the message says', 
   assert.deepStrictEqual(await send(env, { type: 'OPEN_MONEY_HELP', url: 'https://evil.example/' }), { ok: true });
   assert.strictEqual(env.tabsCreated[0].url, 'chrome-extension://test-id/ui/money-help.html');
   assert.deepStrictEqual(await send(env, { type: 'OPEN_MONEY_HELP' }, EXTENSION_PAGE), { ok: false }, 'no tab');
+});
+
+test('SAVE_SUBSCRIPTION: the website the message came from, clean values only, and never without a tab', async () => {
+  const env = setup();
+  const from = { ...CONTENT_SCRIPT, url: 'https://www.puzzles.example/join?user=jane' };
+  const answer = await send(env, { type: 'SAVE_SUBSCRIPTION', subscription: { host: 'bank.example', name: 'My Bank', price: 39.99, period: 'month', trial: true, trialDays: 7, note: 'private words' } }, from);
+  assert.deepStrictEqual(answer, { ok: true, remindOn: 1_000_000 + 5 * DAY });
+  const saved = await env.storage.get('subscriptions');
+  assert.deepStrictEqual(saved, [{ id: 'puzzles.example', name: 'puzzles.example', host: 'puzzles.example', price: 39.99, period: 'month', trial: true, startedAt: 1_000_000, nextCharge: 1_000_000 + 7 * DAY, seenFor: null }]);
+  await send(env, { type: 'SAVE_SUBSCRIPTION', subscription: { price: '<b>', period: 'constructor', trial: true, trialDays: 1e9 } }, from);
+  const [again, ...rest] = await env.storage.get('subscriptions');
+  assert.deepStrictEqual([again.price, again.period, again.nextCharge, rest.length], [null, null, null, 0], 'the same website is updated, not added twice');
+  assert.deepStrictEqual(await send(env, { type: 'SAVE_SUBSCRIPTION', subscription: { price: 5, period: 'month' } }, EXTENSION_PAGE), { ok: false });
+});
+
+test('REMINDER_DUE: only near the charge, at most every 4 hours, and it never says which subscription', async () => {
+  const env = setup();
+  const from = { ...CONTENT_SCRIPT, url: 'https://puzzles.example/' };
+  assert.deepStrictEqual(await send(env, { type: 'REMINDER_DUE' }), { due: false });
+  await send(env, { type: 'SAVE_SUBSCRIPTION', subscription: { price: 39.99, period: 'month', trial: true, trialDays: 7 } }, from);
+  assert.deepStrictEqual(await send(env, { type: 'REMINDER_DUE' }), { due: false }, 'too early');
+  env.advance(5 * DAY + 1);
+  assert.deepStrictEqual(await send(env, { type: 'REMINDER_DUE' }), { due: true });
+  assert.deepStrictEqual(await send(env, { type: 'REMINDER_DUE' }), { due: false }, 'asked again straight away');
+  env.advance(4 * 60 * 60 * 1000 + 1);
+  assert.deepStrictEqual(await send(env, { type: 'REMINDER_DUE' }), { due: true });
+  env.advance(3 * DAY);
+  assert.deepStrictEqual(await send(env, { type: 'REMINDER_DUE' }), { due: false }, 'already charged: a monthly one never nags');
 });
 
 test('REPORT_FALSE_ALARM keeps at most 100 short reports, with no page text', async () => {
@@ -837,7 +866,7 @@ test('sources: settings take a list of known sources; the single "provider" of t
 
 test('every script an extension page or the service worker loads exists', () => {
   const ext = path.join(__dirname, '..', 'extension');
-  for (const page of ['ui/warning.html', 'ui/options.html', 'ui/popup.html', 'ui/money-help.html']) {
+  for (const page of ['ui/warning.html', 'ui/options.html', 'ui/popup.html', 'ui/money-help.html', 'ui/subscriptions.html']) {
     const html = fs.readFileSync(path.join(ext, page), 'utf8');
     for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(ext, path.dirname(page), src)), `${page}: missing ${src}`);
   }

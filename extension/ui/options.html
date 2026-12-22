@@ -41,6 +41,9 @@
       <p id="checkPayments-note" class="muted">When you click "Place order" or "Pay now", or start typing a card number, a card shows how risky the store looks: LOW for a well-known store, MEDIUM for a store we don't know, HIGH for signs of a fake store (then we pause the payment until you choose). We never read or save your card number.</p>
       <label><input type="checkbox" id="checkMoney" aria-describedby="checkMoney-note"> Ask me before I send money or buy gift cards</label>
       <p id="checkMoney-note" class="muted">Scammers often talk people into sending the money themselves, from their real bank. When you are about to send money, buy crypto, or buy gift cards, we ask one question: is someone telling you to do this? We don't save or send the amount, who it goes to, or your answer.</p>
+      <label><input type="checkbox" id="checkCosts" aria-describedby="checkCosts-note"> Show me what subscriptions and loans really cost</label>
+      <p id="checkCosts-note" class="muted">When a website offers a free trial, a subscription, or a loan, a card shows the real price: "Free for 7 days, then $39.99 every month." These aren't scam warnings. If you press "Remind me", we save the website's name, the price, and the date, on this computer only, and remind you before it charges.</p>
+      <p><button id="my-subscriptions" type="button">My subscriptions</button></p>
       <p><button id="money-help" type="button">I already sent money to a scammer</button></p>
     </section>
 
@@ -151,6 +154,8 @@
       <h2 id="h-privacy">Your information</h2>
       <p>These settings, and any "This is a false alarm" reports you choose to send while testing, are saved only on this computer. A report holds the website's name, what we said, and the time. It never holds what you typed.</p>
       <p id="report-count" role="status"></p>
+      <p>If you use "Remind me", your list of subscriptions (name, price, and date) is saved only on this computer too. You can remove them one at a time on the "My subscriptions" page, or all at once here.</p>
+      <button id="clear-subscriptions" class="danger">Delete my subscriptions list</button>
       <button id="export-reports">Save a copy of the reports</button>
       <button id="clear-reports" class="danger">Delete the reports</button>
     </section>

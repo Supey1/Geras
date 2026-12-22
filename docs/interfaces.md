@@ -332,6 +332,7 @@ The screens (Person B) use four small helpers in `rules.js` built on `analyze()`
 | `checkEmail(evidence)` | `content/gmail.js` | the result, plus `links: [{ text, host, flags }]` for the panel's list of links |
 | `checkPayment(evidence)` | `content/payment-guard.js` | the result for `source: "payment"`, plus `threatLevel` (`"low"` \| `"medium"` \| `"high"` \| `"unknown"`), `store` (the known store's or bank's name, or `""`), `service` (`true` if it's a real bank or money service, `data/money-services.js`), and `host` |
 | `checkMoneyMove({ pageUrl, pageTitle, mainHeadings, buttonText, toldToSend })` | `content/payment-guard.js` | `null` if this isn't sending money; otherwise the result, plus `kind` (`"transfer"` \| `"crypto"` \| `"gift_cards"`), `service`, and `host` |
+| `checkCosts(evidence)` | `content/cost-guard.js` | `{ subscription, loan }`, each `null` when the page isn't clear. Facts, not a scam check: no verdict and no reason codes. Shapes: the top of `core/cost-rules.js`. |
 | `stopsPerson(result)` | all of them | `true` for `block`, or `warn` with `GO_BACK` / `DO_NOT_ENTER_INFO`: cancel the click, show the page card. `warn` + `VERIFY_INDEPENDENTLY` never interrupts. |
 
 The extra fields (`host`, `links`, `threatLevel`, `store`) are for the screens; the rest is exactly section 2.
@@ -383,6 +384,9 @@ Content scripts and extension pages talk to the service worker with `chrome.runt
 | `CONTINUE` | **only the warning page itself** | `{ ok }` |
 | `REPORT_FALSE_ALARM` | anyone | `{ ok }` |
 | `OPEN_MONEY_HELP` | a content script (needs a tab) | `{ ok }`: opens `ui/money-help.html`. Nothing in the message is used. |
+| `SAVE_SUBSCRIPTION` + `subscription: { price, period, trial, trialDays }` | a content script (needs a tab) | `{ ok, remindOn }`. The website is taken from the sender, never from the message. Sent only when the person presses "Remind me". |
+| `REMINDER_DUE` | a content script | `{ due }`: `true` at most once every 4 hours. It never says which subscription. |
+| `OPEN_SUBSCRIPTIONS` | a content script (needs a tab) | `{ ok }`: opens `ui/subscriptions.html`. Nothing in the message is used. |
 | `GET_SETTINGS` | anyone | `SETTINGS` |
 | `UPDATE_THREAT_RULES` | **only the extension's own pages** | `THREAT_RULES_UPDATED` |
 | `SET_SETTINGS` | **only the extension's own pages** | `SETTINGS` |
