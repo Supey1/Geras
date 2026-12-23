@@ -2,7 +2,7 @@
 
 A Chrome extension that stands between an older adult and a risky click. It checks emails in Gmail, the websites you visit, and the links and ads on them. When something looks like a scam, it steps in **before** you go there: a big, plain-language warning explains *what* looks wrong and *what to do instead*, and can read itself out loud.
 
-*Built for the 2026 Congressional App Challenge.*
+*Built for the Fiserv Future Techies 2027 High School Fintech Challenge.*
 
 ## The problem
 
@@ -98,7 +98,7 @@ The "Ask someone I trust" feature is **not built yet** on purpose: sharing a sus
 5. Open Gmail and open any email: the panel appears. Browse normally: warnings only appear when something looks wrong.
 6. Click the extension's button in the toolbar to see whether a page is being checked, or open Settings from there.
 7. To see blocking, type `known-phish.example` into the address bar. (It's on the practice list in `extension/data/threat-list.js`.)
-8. After changing any code, click the ↻ reload button on the extension's card, then refresh the page.
+8. Every time the files change (you edit code, run `git pull`, or switch branches), click the ↻ reload button on the extension's card, then refresh the page. Restarting Chrome is not enough: it can keep using parts of the old version, which causes errors like `PageButtons is not defined`. Old errors stay listed until you click **Errors**, then **Clear all**.
 
 ### The webpage practice pages
 
